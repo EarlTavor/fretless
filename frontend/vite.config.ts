@@ -16,6 +16,7 @@ export default defineConfig({
       "@app": path.resolve(import.meta.dirname, "src/app"),
       "@stores": path.resolve(import.meta.dirname, "src/stores"),
       "@shared": path.resolve(import.meta.dirname, "src/shared"),
+      "@features": path.resolve(import.meta.dirname, "src/features"),
       "@bindings": path.resolve(import.meta.dirname, "bindings"),
     },
   },

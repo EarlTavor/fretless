@@ -2,9 +2,14 @@
 package main
 
 import (
+	"context"
 	"embed"
+	"fretless/internal/domain/music"
+	"fretless/internal/infrastructure/paths"
+	"fretless/internal/infrastructure/sqlite"
 	"log"
 
+	settingsapp "fretless/internal/application/settings"
 	wailsdelivery "fretless/internal/delivery/wails"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -15,16 +20,43 @@ var assets embed.FS
 
 const (
 	appName    = "Fretless"
+	appDirName = "fretless"
 	appVersion = "0.1.0"
 )
 
 func main() {
+	ctx := context.Background()
+
+	dbPath, err := paths.DatabaseFile(appDirName)
+	if err != nil {
+		log.Fatalf("resolve database path: %v", err)
+	}
+
+	db, err := sqlite.Open(ctx, dbPath)
+	if err != nil {
+		log.Fatalf("open database: %v", err)
+	}
+	if err := db.Migrate(ctx); err != nil {
+		_ = db.Close()
+		log.Fatalf("migrate database: %v", err)
+	}
+
+	catalog := music.NewDefaultCatalog()
+	settingsRepo := sqlite.NewSettingsRepo(db)
+
+	wailsdelivery.RegisterEvents()
+	emitter := wailsdelivery.NewEventEmitter()
+	settingsUC := settingsapp.NewUseCases(settingsRepo, catalog, emitter)
+
+	// Register SettingsService first so reverse shutdown closes SQLite after future AudioService.
+	settingsService := wailsdelivery.NewSettingsService(settingsUC, db)
 	systemService := wailsdelivery.NewSystemService(appName, appVersion)
 
 	app := application.New(application.Options{
 		Name:        appName,
 		Description: "Guitar scale and fretboard learning desktop application",
 		Services: []application.Service{
+			application.NewService(settingsService),
 			application.NewService(systemService),
 		},
 		Assets: application.AssetOptions{
@@ -34,6 +66,7 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
+	emitter.AttachApp(app)
 
 	app.Window.NewWithOptions(application.WebviewWindowOptions{
 		Title:            appName,

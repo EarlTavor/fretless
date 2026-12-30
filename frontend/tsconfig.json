@@ -21,6 +21,7 @@
       "@app/*": ["./src/app/*"],
       "@stores/*": ["./src/stores/*"],
       "@shared/*": ["./src/shared/*"],
+      "@features/*": ["./src/features/*"],
       "@bindings/*": ["./bindings/*"]
     }
   },

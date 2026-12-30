@@ -12,3 +12,61 @@ export interface AppInfoDTO {
     "arch": string;
     "status": string;
 }
+
+/**
+ * AppSettingsDTO carries the complete application settings payload over Wails IPC.
+ */
+export interface AppSettingsDTO {
+    "fretboard": FretboardSettingsDTO;
+    "audio": AudioSettingsDTO;
+    "practice": PracticeSettingsDTO;
+    "appearance": AppearanceSettingsDTO;
+}
+
+/**
+ * AppearanceSettingsDTO represents dark-only appearance scaling preferences over Wails IPC.
+ */
+export interface AppearanceSettingsDTO {
+    "uiScale": number;
+}
+
+/**
+ * AudioSettingsDTO represents audio capture and pitch detection preferences over Wails IPC.
+ */
+export interface AudioSettingsDTO {
+    "inputDeviceId": string;
+    "inputDeviceName": string;
+    "channelMode": string;
+    "detectionThreshold": number;
+    "referenceA4Hz": number;
+}
+
+/**
+ * FretboardSettingsDTO represents fretboard display preferences over Wails IPC.
+ */
+export interface FretboardSettingsDTO {
+    "fretCount": number;
+    "tuningId": string;
+    "defaultLabelMode": string;
+    "defaultViewMode": string;
+    "preferredAccidental": string;
+}
+
+/**
+ * PracticeSettingsDTO represents default trainer preferences over Wails IPC.
+ */
+export interface PracticeSettingsDTO {
+    "defaultDifficulty": string;
+    "strictSpelling": boolean;
+    "defaultQuestionCount": number;
+}
+
+/**
+ * TuningSummaryDTO summarizes a catalog tuning for UI selection lists.
+ */
+export interface TuningSummaryDTO {
+    "id": string;
+    "name": string;
+    "stringCount": number;
+    "labels": string[] | null;
+}

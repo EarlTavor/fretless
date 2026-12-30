@@ -73,6 +73,58 @@ export default tseslint.config(
               message:
                 "app/ components must not import Wails bindings directly; route IPC through stores/.",
             },
+            {
+              group: ["@features/*/*"],
+              message:
+                "Import features only through their public barrel (@features/<name>).",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/features/**/*.{ts,tsx}"],
+    ignores: ["src/features/*/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@features/*/*"],
+              message:
+                "Cross-feature imports must go only through @features/<name>.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/features/*/components/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@bindings/*",
+                "**/bindings/**",
+                "../bindings/**",
+                "../../bindings/**",
+                "../../../bindings/**",
+                "../../../../bindings/**",
+              ],
+              message:
+                "Feature components must not import Wails bindings directly; route IPC through stores/ or features/*/api/.",
+            },
+            {
+              group: ["@features/*/*"],
+              message:
+                "Cross-feature imports must go only through @features/<name>.",
+            },
           ],
         },
       ],
