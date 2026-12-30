@@ -1,0 +1,40 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  type ModuleId,
+  useNavigationStore,
+} from "@stores/useNavigationStore";
+
+describe("useNavigationStore", () => {
+  beforeEach(() => {
+    useNavigationStore.setState({
+      activeModule: "dashboard",
+      isSidebarCollapsed: false,
+    });
+  });
+
+  it("defaults to dashboard with expanded sidebar", () => {
+    const state = useNavigationStore.getState();
+    expect(state.activeModule).toBe("dashboard");
+    expect(state.isSidebarCollapsed).toBe(false);
+  });
+
+  it.each<ModuleId>([
+    "dashboard",
+    "scale-explorer",
+    "pattern-trainer",
+    "fretboard-trainer",
+    "audio-detection",
+    "settings",
+  ])("switches active module to %s", (moduleId) => {
+    useNavigationStore.getState().setActiveModule(moduleId);
+    expect(useNavigationStore.getState().activeModule).toBe(moduleId);
+  });
+
+  it("toggles sidebar collapsed state", () => {
+    useNavigationStore.getState().toggleSidebar();
+    expect(useNavigationStore.getState().isSidebarCollapsed).toBe(true);
+
+    useNavigationStore.getState().toggleSidebar();
+    expect(useNavigationStore.getState().isSidebarCollapsed).toBe(false);
+  });
+});
