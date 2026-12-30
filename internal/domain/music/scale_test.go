@@ -13,6 +13,11 @@ const (
 	testScaleMajorScale      = "major_scale"
 	testScaleMinorBlues      = "minor_blues"
 	testStrategyPentatonic5  = "pentatonic_5pos"
+	testStrategyCAGED        = "caged"
+	testStrategy3NPS         = "3nps"
+	testTuningStandard6      = "standard_6"
+	testTuningDropD          = "drop_d"
+	testTuningDADGAD         = "dadgad"
 )
 
 func assertScaleInstance(t *testing.T, catalog *music.Catalog, scaleID string, root music.SpelledNote, wantCount int) {

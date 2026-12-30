@@ -6,6 +6,15 @@ import (
 	"slices"
 )
 
+const standardTuningRequiredReason = "Requires standard 6-string tuning intervals (P4-P4-P4-M3-P4)."
+
+// TeachingSystemAvailability pairs a TeachingSystem with its compatibility against a tuning.
+type TeachingSystemAvailability struct {
+	System     TeachingSystem
+	Compatible bool
+	Reason     string
+}
+
 // Catalog holds immutable static music definitions for Fretless.
 type Catalog struct {
 	scales     []ScaleDefinition
@@ -90,6 +99,52 @@ func (c *Catalog) ListTeachingSystems(scaleID string) []TeachingSystem {
 	}
 
 	return out
+}
+
+// ListTeachingSystemsForTuning returns teaching systems matching scaleID annotated with compatibility against tuning.
+func (c *Catalog) ListTeachingSystemsForTuning(scaleID string, tuning Tuning) ([]TeachingSystemAvailability, error) {
+	if err := tuning.Validate(); err != nil {
+		return nil, err
+	}
+
+	var targetScale ScaleDefinition
+	if scaleID != "" {
+		def, err := c.GetScale(scaleID)
+		if err != nil {
+			return nil, err
+		}
+		targetScale = def
+	}
+
+	out := make([]TeachingSystemAvailability, 0, len(c.strategies))
+	for _, strategy := range c.strategies {
+		sys := strategy.System()
+		if scaleID != "" && !slices.Contains(sys.CompatibleScaleIDs, scaleID) {
+			continue
+		}
+
+		checkScale := targetScale
+		if scaleID == "" && len(sys.CompatibleScaleIDs) > 0 {
+			rep, err := c.GetScale(sys.CompatibleScaleIDs[0])
+			if err != nil {
+				return nil, err
+			}
+			checkScale = rep
+		}
+
+		compatible := strategy.Supports(checkScale, tuning)
+		reason := ""
+		if !compatible {
+			reason = standardTuningRequiredReason
+		}
+		out = append(out, TeachingSystemAvailability{
+			System:     cloneTeachingSystem(sys),
+			Compatible: compatible,
+			Reason:     reason,
+		})
+	}
+
+	return out, nil
 }
 
 // GetStrategy returns the PositionStrategy matching id.

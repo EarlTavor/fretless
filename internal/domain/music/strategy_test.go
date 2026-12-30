@@ -268,7 +268,7 @@ func TestStrategies_ScaleMembershipInvariantAndAllTunings(t *testing.T) {
 	scales := catalog.ListScales()
 	tunings := catalog.ListTunings()
 
-	for _, strategyID := range []string{testStrategyPentatonic5, "caged", "3nps"} {
+	for _, strategyID := range []string{testStrategyPentatonic5, testStrategyCAGED, testStrategy3NPS} {
 		strategy, err := catalog.GetStrategy(strategyID)
 		if err != nil {
 			t.Fatalf("GetStrategy(%q): %v", strategyID, err)
@@ -296,12 +296,12 @@ func TestStrategies_IncompatibleCombinations(t *testing.T) {
 		scaleID    string
 		tuning     string
 	}{
-		{name: "pentatonic_5pos on dadgad", strategyID: testStrategyPentatonic5, scaleID: testScaleMinorPentatonic, tuning: "dadgad"},
-		{name: "caged on dadgad", strategyID: "caged", scaleID: testScaleMajorScale, tuning: "dadgad"},
-		{name: "pentatonic_5pos on drop_d", strategyID: testStrategyPentatonic5, scaleID: testScaleMinorPentatonic, tuning: "drop_d"},
-		{name: "caged on drop_d", strategyID: "caged", scaleID: testScaleMajorScale, tuning: "drop_d"},
-		{name: "3nps on minor_pentatonic", strategyID: "3nps", scaleID: testScaleMinorPentatonic, tuning: "standard_6"},
-		{name: "3nps on minor_blues", strategyID: "3nps", scaleID: testScaleMinorBlues, tuning: "standard_6"},
+		{name: "pentatonic_5pos on dadgad", strategyID: testStrategyPentatonic5, scaleID: testScaleMinorPentatonic, tuning: testTuningDADGAD},
+		{name: "caged on dadgad", strategyID: testStrategyCAGED, scaleID: testScaleMajorScale, tuning: testTuningDADGAD},
+		{name: "pentatonic_5pos on drop_d", strategyID: testStrategyPentatonic5, scaleID: testScaleMinorPentatonic, tuning: testTuningDropD},
+		{name: "caged on drop_d", strategyID: testStrategyCAGED, scaleID: testScaleMajorScale, tuning: testTuningDropD},
+		{name: "3nps on minor_pentatonic", strategyID: testStrategy3NPS, scaleID: testScaleMinorPentatonic, tuning: testTuningStandard6},
+		{name: "3nps on minor_blues", strategyID: testStrategy3NPS, scaleID: testScaleMinorBlues, tuning: testTuningStandard6},
 	}
 
 	for _, tc := range cases {

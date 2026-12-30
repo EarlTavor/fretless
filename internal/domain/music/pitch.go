@@ -7,6 +7,7 @@ import (
 	"fretless/internal/domain"
 	"math"
 	"slices"
+	"strings"
 )
 
 const (
@@ -103,6 +104,64 @@ func canonicalRootKeysList() []SpelledNote {
 // CanonicalRootKeys returns a copy of the 12 canonical chromatic root keys.
 func CanonicalRootKeys() []SpelledNote {
 	return slices.Clone(canonicalRootKeysList())
+}
+
+// ParseSpelledNote parses an ASCII note name (e.g., "A", "Db", "F#", "C##", "Bbb") into a SpelledNote.
+func ParseSpelledNote(raw string) (SpelledNote, error) {
+	trimmed := strings.TrimSpace(raw)
+	if trimmed == "" {
+		return SpelledNote{}, fmt.Errorf("%w: invalid note name %q", domain.ErrInvalidInput, raw)
+	}
+
+	letter, ok := parseLetter(trimmed[0])
+	if !ok {
+		return SpelledNote{}, fmt.Errorf("%w: invalid note name %q", domain.ErrInvalidInput, raw)
+	}
+
+	acc, ok := parseAccidentalSuffix(trimmed[1:])
+	if !ok {
+		return SpelledNote{}, fmt.Errorf("%w: invalid note name %q", domain.ErrInvalidInput, raw)
+	}
+
+	return SpelledNote{Letter: letter, Accidental: acc}, nil
+}
+
+func parseLetter(b byte) (Letter, bool) {
+	switch b {
+	case 'C':
+		return LetterC, true
+	case 'D':
+		return LetterD, true
+	case 'E':
+		return LetterE, true
+	case 'F':
+		return LetterF, true
+	case 'G':
+		return LetterG, true
+	case 'A':
+		return LetterA, true
+	case 'B':
+		return LetterB, true
+	default:
+		return 0, false
+	}
+}
+
+func parseAccidentalSuffix(suffix string) (Accidental, bool) {
+	switch suffix {
+	case "":
+		return 0, true
+	case "#":
+		return 1, true
+	case "##":
+		return 2, true
+	case "b":
+		return -1, true
+	case "bb":
+		return -2, true
+	default:
+		return 0, false
+	}
 }
 
 // Validate checks whether the note's letter and accidental are within supported bounds.

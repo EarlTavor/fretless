@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "@app/App";
 import { useNavigationStore } from "@stores/useNavigationStore";
+import { useScaleSelectionStore } from "@stores/useScaleSelectionStore";
 import { useSettingsStore } from "@stores/useSettingsStore";
 import { useSystemStore } from "@stores/useSystemStore";
 
@@ -11,6 +12,11 @@ const mockGetSettings = vi.fn();
 const mockUpdateSettings = vi.fn();
 const mockResetSettings = vi.fn();
 const mockListTunings = vi.fn();
+const mockListScales = vi.fn();
+const mockListRootKeys = vi.fn();
+const mockListTeachingSystems = vi.fn();
+const mockGetFretboardProjection = vi.fn();
+const mockRecordScaleStudy = vi.fn();
 const mockEventsOn = vi.fn();
 const mockUnsubscribe = vi.fn();
 
@@ -29,6 +35,13 @@ vi.mock("@bindings/fretless/internal/delivery/wails", () => ({
     UpdateSettings: (req: unknown) => mockUpdateSettings(req),
     ResetSettings: () => mockResetSettings(),
     ListTunings: () => mockListTunings(),
+  },
+  ScaleService: {
+    ListScales: () => mockListScales(),
+    ListRootKeys: () => mockListRootKeys(),
+    ListTeachingSystems: (scaleId: string) => mockListTeachingSystems(scaleId),
+    GetFretboardProjection: (req: unknown) => mockGetFretboardProjection(req),
+    RecordScaleStudy: (req: unknown) => mockRecordScaleStudy(req),
   },
 }));
 
@@ -75,6 +88,40 @@ const sampleTunings = [
   },
 ];
 
+const sampleProjection = {
+  scaleId: "minor_pentatonic",
+  scaleName: "Minor Pentatonic",
+  scaleCategory: "pentatonic",
+  scaleFormula: "1 - b3 - 4 - 5 - b7",
+  scaleStepPattern: "m3 - W - W - m3 - W",
+  scaleDescription: "Five-note minor scale.",
+  rootKey: "A",
+  scaleNotes: [],
+  tuningId: "standard_6",
+  tuningName: "Standard (E)",
+  strings: [
+    { number: 1, openPitchMidi: 64, label: "e" },
+    { number: 2, openPitchMidi: 59, label: "B" },
+    { number: 3, openPitchMidi: 55, label: "G" },
+    { number: 4, openPitchMidi: 50, label: "D" },
+    { number: 5, openPitchMidi: 45, label: "A" },
+    { number: 6, openPitchMidi: 40, label: "E" },
+  ],
+  fretCount: 22,
+  inlayFrets: [3, 5, 7, 9, 12],
+  preferredAccidental: "auto",
+  referenceA4Hz: 440,
+  teachingSystemId: "pentatonic_5pos",
+  viewMode: "full",
+  labelMode: "note",
+  activePosition: 1,
+  positionsAvailable: true,
+  positionsUnavailableReason: "",
+  viewportFocusRange: { min: 0, max: 22 },
+  positions: [],
+  notes: [],
+};
+
 describe("App shell", () => {
   beforeEach(() => {
     mockGetAppInfo.mockReset();
@@ -82,15 +129,43 @@ describe("App shell", () => {
     mockUpdateSettings.mockReset();
     mockResetSettings.mockReset();
     mockListTunings.mockReset();
+    mockListScales.mockReset();
+    mockListRootKeys.mockReset();
+    mockListTeachingSystems.mockReset();
+    mockGetFretboardProjection.mockReset();
+    mockRecordScaleStudy.mockReset();
     mockEventsOn.mockReset();
     mockUnsubscribe.mockReset();
     mockEventsOn.mockReturnValue(mockUnsubscribe);
     mockGetSettings.mockResolvedValue(sampleSettings);
     mockListTunings.mockResolvedValue(sampleTunings);
+    mockListScales.mockResolvedValue([
+      {
+        id: "minor_pentatonic",
+        name: "Minor Pentatonic",
+        category: "pentatonic",
+        formula: "1 - b3 - 4 - 5 - b7",
+        stepPattern: "m3 - W - W - m3 - W",
+        description: "Five-note minor scale.",
+        noteCount: 5,
+      },
+    ]);
+    mockListRootKeys.mockResolvedValue([{ value: "A", label: "A", pitchClass: 9 }]);
+    mockListTeachingSystems.mockResolvedValue([
+      {
+        id: "pentatonic_5pos",
+        name: "5-Position Pentatonic",
+        description: "5 boxes",
+        compatibleWithActiveTuning: true,
+        incompatibilityReason: "",
+      },
+    ]);
+    mockGetFretboardProjection.mockResolvedValue(sampleProjection);
+    mockRecordScaleStudy.mockResolvedValue(undefined);
     document.documentElement.style.fontSize = "";
 
     useNavigationStore.setState({
-      activeModule: "dashboard",
+      activeModule: "scale-explorer",
       isSidebarCollapsed: false,
     });
     useSystemStore.setState({
@@ -105,15 +180,38 @@ describe("App shell", () => {
       saveStatus: "idle",
       errorMessage: null,
     });
+    useScaleSelectionStore.setState({
+      scaleId: "minor_pentatonic",
+      rootKey: "A",
+      teachingSystemId: "",
+      viewMode: "full",
+      selectedPosition: 1,
+      labelMode: "note",
+      showPositionBoundaries: true,
+      emphasizeRoots: true,
+      zoomLevel: 1.0,
+      selectedLocation: null,
+      scales: [],
+      rootKeys: [],
+      teachingSystems: [],
+      projection: null,
+      status: "idle",
+      errorMessage: null,
+      hydratedDefaults: false,
+      lastRecordedStudyKey: null,
+      lastSyncedSettingsSignature: null,
+      latestRequestId: 0,
+    });
   });
 
-  it("renders Fretless brand, all 6 modules, and updates active page on click", async () => {
+  it("renders Fretless brand, lands on Scale Explorer, and updates active page on click", async () => {
     const user = userEvent.setup();
     mockGetAppInfo.mockResolvedValue(sampleInfo);
 
     render(<App />);
 
     expect(screen.getByText("Fretless")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Scale")).toBeInTheDocument();
 
     const navLabels = [
       "Dashboard",
@@ -127,16 +225,16 @@ describe("App shell", () => {
       expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
     }
 
-    const dashboardBtn = screen.getByRole("button", { name: "Dashboard" });
-    expect(dashboardBtn).toHaveAttribute("aria-current", "page");
-
     const scaleBtn = screen.getByRole("button", { name: "Scale Explorer" });
-    await user.click(scaleBtn);
-
     expect(scaleBtn).toHaveAttribute("aria-current", "page");
-    expect(dashboardBtn).not.toHaveAttribute("aria-current");
+
+    const dashboardBtn = screen.getByRole("button", { name: "Dashboard" });
+    await user.click(dashboardBtn);
+
+    expect(dashboardBtn).toHaveAttribute("aria-current", "page");
+    expect(scaleBtn).not.toHaveAttribute("aria-current");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Scale Explorer" })
+      screen.getByRole("heading", { level: 1, name: "Dashboard" })
     ).toBeInTheDocument();
   });
 
@@ -157,6 +255,7 @@ describe("App shell", () => {
   });
 
   it("displays loading state then backend diagnostics when IPC resolves", async () => {
+    const user = userEvent.setup();
     let resolveInfo!: (value: typeof sampleInfo) => void;
     mockGetAppInfo.mockReturnValue(
       new Promise<typeof sampleInfo>((resolve) => {
@@ -165,6 +264,7 @@ describe("App shell", () => {
     );
 
     render(<App />);
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
 
     expect(screen.getByRole("status")).toHaveTextContent("Connecting...");
     expect(
@@ -187,6 +287,7 @@ describe("App shell", () => {
       .mockResolvedValueOnce(sampleInfo);
 
     render(<App />);
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
 
     expect(await screen.findByText("Bridge offline")).toBeInTheDocument();
     expect(screen.getByText(/backend error/i)).toBeInTheDocument();

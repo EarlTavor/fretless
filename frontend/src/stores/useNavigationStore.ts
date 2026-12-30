@@ -55,7 +55,7 @@ interface NavigationState {
 }
 
 export const useNavigationStore = create<NavigationState>((set) => ({
-  activeModule: "dashboard",
+  activeModule: "scale-explorer",
   isSidebarCollapsed: false,
   setActiveModule: (activeModule) => set({ activeModule }),
   toggleSidebar: () =>

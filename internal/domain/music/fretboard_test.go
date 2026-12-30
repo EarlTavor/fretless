@@ -15,10 +15,10 @@ func TestTuningCatalog_FourSixStringTunings(t *testing.T) {
 	tunings := catalog.ListTunings()
 
 	want := map[string][]music.MIDINote{
-		"standard_6":  {40, 45, 50, 55, 59, 64},
-		"drop_d":      {38, 45, 50, 55, 59, 64},
-		"eb_standard": {39, 44, 49, 54, 58, 63},
-		"dadgad":      {38, 45, 50, 55, 57, 62},
+		testTuningStandard6: {40, 45, 50, 55, 59, 64},
+		testTuningDropD:     {38, 45, 50, 55, 59, 64},
+		"eb_standard":       {39, 44, 49, 54, 58, 63},
+		testTuningDADGAD:    {38, 45, 50, 55, 57, 62},
 	}
 
 	if len(tunings) != len(want) {

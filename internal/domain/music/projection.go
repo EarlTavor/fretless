@@ -56,6 +56,7 @@ type ProjectionRequest struct {
 	ViewMode       ViewMode
 	LabelMode      LabelMode
 	ActivePosition int
+	ReferenceA4Hz  float64
 }
 
 // FretboardProjection is the computed output consumed by Position View and Full Fretboard View.
@@ -101,6 +102,14 @@ func ProjectFretboard(req ProjectionRequest) (FretboardProjection, error) {
 		return FretboardProjection{}, err
 	}
 
+	refA4 := req.ReferenceA4Hz
+	if refA4 == 0 {
+		refA4 = DefaultReferenceA4Hz
+	}
+	if err := validateReferenceA4(refA4); err != nil {
+		return FretboardProjection{}, err
+	}
+
 	positions, systemID, err := resolvePositions(req)
 	if err != nil {
 		return FretboardProjection{}, err
@@ -111,7 +120,7 @@ func ProjectFretboard(req ProjectionRequest) (FretboardProjection, error) {
 		return FretboardProjection{}, err
 	}
 
-	notes, err := buildProjectedNotes(req, activePos, activeSet)
+	notes, err := buildProjectedNotes(req, refA4, activePos, activeSet)
 	if err != nil {
 		return FretboardProjection{}, err
 	}
@@ -178,7 +187,7 @@ func resolveActiveFocus(req ProjectionRequest, positions []ScalePosition) (int, 
 	return activePos, activeSet, focusRange, nil
 }
 
-func buildProjectedNotes(req ProjectionRequest, activePos int, activeSet map[FretLocation]bool) ([]ProjectedNote, error) {
+func buildProjectedNotes(req ProjectionRequest, refA4 float64, activePos int, activeSet map[FretLocation]bool) ([]ProjectedNote, error) {
 	strings := req.Instrument.Tuning.orderedStringsHighToLow()
 	notes := make([]ProjectedNote, 0, len(strings)*(req.Instrument.FretCount+1))
 
@@ -189,7 +198,7 @@ func buildProjectedNotes(req ProjectionRequest, activePos int, activeSet map[Fre
 			if err != nil {
 				return nil, err
 			}
-			freq, err := MIDIToFreq(midi, DefaultReferenceA4Hz)
+			freq, err := MIDIToFreq(midi, refA4)
 			if err != nil {
 				return nil, err
 			}

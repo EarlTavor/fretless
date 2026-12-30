@@ -1,6 +1,8 @@
 export interface SegmentedOption<T extends string | number> {
   value: T;
   label: string;
+  disabled?: boolean;
+  title?: string;
 }
 
 interface SegmentedControlProps<T extends string | number> {
@@ -44,7 +46,8 @@ export function SegmentedControl<T extends string | number>({
               type="button"
               role="radio"
               aria-checked={isSelected}
-              disabled={disabled}
+              disabled={disabled || opt.disabled}
+              title={opt.title}
               onClick={() => onChange(opt.value)}
               className={`rounded px-3 py-1.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 monospace ? "font-mono" : ""

@@ -266,3 +266,59 @@ func TestCanonicalRootKeysAndFormatPitchClass(t *testing.T) {
 		})
 	}
 }
+
+func TestParseSpelledNote(t *testing.T) {
+	t.Parallel()
+
+	valid := []struct {
+		name string
+		raw  string
+		want music.SpelledNote
+	}{
+		{name: "natural A", raw: "A", want: music.SpelledNote{Letter: music.LetterA, Accidental: 0}},
+		{name: "trimmed flat", raw: "  Db ", want: music.SpelledNote{Letter: music.LetterD, Accidental: -1}},
+		{name: "sharp", raw: "F#", want: music.SpelledNote{Letter: music.LetterF, Accidental: 1}},
+		{name: "double sharp", raw: "C##", want: music.SpelledNote{Letter: music.LetterC, Accidental: 2}},
+		{name: "double flat", raw: "Bbb", want: music.SpelledNote{Letter: music.LetterB, Accidental: -2}},
+	}
+
+	for _, tt := range valid {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := music.ParseSpelledNote(tt.raw)
+			if err != nil {
+				t.Fatalf("ParseSpelledNote(%q) unexpected error: %v", tt.raw, err)
+			}
+			if got != tt.want {
+				t.Errorf("ParseSpelledNote(%q) = %+v, want %+v", tt.raw, got, tt.want)
+			}
+		})
+	}
+
+	t.Run("round trips all canonical root keys", func(t *testing.T) {
+		t.Parallel()
+
+		for _, key := range music.CanonicalRootKeys() {
+			got, err := music.ParseSpelledNote(key.String())
+			if err != nil {
+				t.Fatalf("ParseSpelledNote(%q) unexpected error: %v", key.String(), err)
+			}
+			if got != key {
+				t.Errorf("round trip %q: got %+v, want %+v", key.String(), got, key)
+			}
+		}
+	})
+
+	invalid := []string{"", "   ", "a", "db", "H", "C###", "Bbbb", "Cb#", "A4", "Fb#"}
+	for _, raw := range invalid {
+		t.Run("invalid_"+raw, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := music.ParseSpelledNote(raw)
+			if !errors.Is(err, domain.ErrInvalidInput) {
+				t.Errorf("ParseSpelledNote(%q) error = %v, want ErrInvalidInput", raw, err)
+			}
+		})
+	}
+}

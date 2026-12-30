@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fretless/internal/domain"
 	"fretless/internal/domain/music"
+	"math"
 	"testing"
 )
 
@@ -164,5 +165,85 @@ func TestCatalog_ListTeachingSystems(t *testing.T) {
 	bluesSystems := catalog.ListTeachingSystems(testScaleMinorBlues)
 	if len(bluesSystems) != 1 || bluesSystems[0].ID != testStrategyPentatonic5 {
 		t.Fatalf("minor_blues teaching systems = %v, want [%s]", bluesSystems, testStrategyPentatonic5)
+	}
+}
+
+func TestProjectFretboard_ReferenceA4Hz(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+	std, _ := catalog.GetTuning("standard_6")
+	inst, _ := catalog.InstantiateScale(testScaleMinorPentatonic, music.SpelledNote{Letter: music.LetterA})
+	instrument := music.InstrumentConfig{Tuning: std, FretCount: 22}
+
+	findA4 := func(t *testing.T, notes []music.ProjectedNote) music.FrequencyHz {
+		t.Helper()
+		for _, n := range notes {
+			if n.Pitch == 69 {
+				return n.Frequency
+			}
+		}
+		t.Fatal("A4 (MIDI 69) not found in projected notes")
+		return 0
+	}
+
+	t.Run("zero defaults to 440 Hz", func(t *testing.T) {
+		t.Parallel()
+
+		proj, err := music.ProjectFretboard(music.ProjectionRequest{
+			Instance:      inst,
+			Instrument:    instrument,
+			ViewMode:      music.ViewModeFull,
+			LabelMode:     music.LabelModeNote,
+			ReferenceA4Hz: 0,
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if got := float64(findA4(t, proj.Notes)); math.Abs(got-440.0) > 1e-6 {
+			t.Errorf("A4 frequency = %.6f, want 440.0", got)
+		}
+	})
+
+	t.Run("custom 432 Hz propagates to projected frequencies", func(t *testing.T) {
+		t.Parallel()
+
+		proj, err := music.ProjectFretboard(music.ProjectionRequest{
+			Instance:      inst,
+			Instrument:    instrument,
+			ViewMode:      music.ViewModeFull,
+			LabelMode:     music.LabelModeNote,
+			ReferenceA4Hz: 432.0,
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if got := float64(findA4(t, proj.Notes)); math.Abs(got-432.0) > 1e-6 {
+			t.Errorf("A4 frequency = %.6f, want 432.0", got)
+		}
+	})
+
+	for _, tc := range []struct {
+		name string
+		ref  float64
+	}{
+		{name: "negative", ref: -440.0},
+		{name: "NaN", ref: math.NaN()},
+		{name: "Inf", ref: math.Inf(1)},
+	} {
+		t.Run("rejects "+tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			_, err := music.ProjectFretboard(music.ProjectionRequest{
+				Instance:      inst,
+				Instrument:    instrument,
+				ViewMode:      music.ViewModeFull,
+				LabelMode:     music.LabelModeNote,
+				ReferenceA4Hz: tc.ref,
+			})
+			if !errors.Is(err, domain.ErrInvalidInput) {
+				t.Errorf("error = %v, want ErrInvalidInput", err)
+			}
+		})
 	}
 }

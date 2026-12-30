@@ -7,14 +7,14 @@ import {
 describe("useNavigationStore", () => {
   beforeEach(() => {
     useNavigationStore.setState({
-      activeModule: "dashboard",
+      activeModule: "scale-explorer",
       isSidebarCollapsed: false,
     });
   });
 
-  it("defaults to dashboard with expanded sidebar", () => {
+  it("defaults to scale-explorer with expanded sidebar", () => {
     const state = useNavigationStore.getState();
-    expect(state.activeModule).toBe("dashboard");
+    expect(state.activeModule).toBe("scale-explorer");
     expect(state.isSidebarCollapsed).toBe(false);
   });
 

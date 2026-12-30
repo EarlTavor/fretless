@@ -9,6 +9,7 @@ import (
 	"fretless/internal/infrastructure/sqlite"
 	"log"
 
+	scaleapp "fretless/internal/application/scale"
 	settingsapp "fretless/internal/application/settings"
 	wailsdelivery "fretless/internal/delivery/wails"
 
@@ -43,13 +44,16 @@ func main() {
 
 	catalog := music.NewDefaultCatalog()
 	settingsRepo := sqlite.NewSettingsRepo(db)
+	historyRepo := sqlite.NewHistoryRepo(db)
 
 	wailsdelivery.RegisterEvents()
 	emitter := wailsdelivery.NewEventEmitter()
 	settingsUC := settingsapp.NewUseCases(settingsRepo, catalog, emitter)
+	scaleUC := scaleapp.NewUseCases(catalog, settingsUC, historyRepo)
 
-	// Register SettingsService first so reverse shutdown closes SQLite after future AudioService.
+	// Register SettingsService first so reverse shutdown closes SQLite after dependent services.
 	settingsService := wailsdelivery.NewSettingsService(settingsUC, db)
+	scaleService := wailsdelivery.NewScaleService(scaleUC)
 	systemService := wailsdelivery.NewSystemService(appName, appVersion)
 
 	app := application.New(application.Options{
@@ -57,6 +61,7 @@ func main() {
 		Description: "Guitar scale and fretboard learning desktop application",
 		Services: []application.Service{
 			application.NewService(settingsService),
+			application.NewService(scaleService),
 			application.NewService(systemService),
 		},
 		Assets: application.AssetOptions{
