@@ -87,6 +87,8 @@ func TestSpelledNote_MIDIAndSpelledOctave(t *testing.T) {
 		{name: "concert A4", note: music.SpelledNote{Letter: music.LetterA}, octave: 4, wantMIDI: 69, wantSpelled: 4},
 		{name: "B sharp 3 enharmonic C4", note: music.SpelledNote{Letter: music.LetterB, Accidental: 1}, octave: 3, wantMIDI: 60, wantSpelled: 3},
 		{name: "C flat 4 enharmonic B3", note: music.SpelledNote{Letter: music.LetterC, Accidental: -1}, octave: 4, wantMIDI: 59, wantSpelled: 4},
+		{name: "B sharp -2 at MIDI 0 uses floor division", note: music.SpelledNote{Letter: music.LetterB, Accidental: 1}, octave: -2, wantMIDI: 0, wantSpelled: -2},
+		{name: "B double sharp -2 at MIDI 1 uses floor division", note: music.SpelledNote{Letter: music.LetterB, Accidental: 2}, octave: -2, wantMIDI: 1, wantSpelled: -2},
 	}
 
 	for _, tt := range tests {

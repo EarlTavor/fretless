@@ -41,7 +41,13 @@ func (s threeNPSStrategy) Generate(instance ScaleInstance, instrument Instrument
 		startPC := instance.Notes[i].PitchClass
 		startFret := lowestFretForPC(strings[0].OpenPitch, startPC)
 		startMIDI := int(strings[0].OpenPitch) + startFret
-		locs := buildThreeNPSLocations(strings, startMIDI, pcSet)
+		locs, underflow := buildThreeNPSLocations(strings, startMIDI, pcSet)
+		if underflow {
+			shifted, shiftedUnderflow := buildThreeNPSLocations(strings, startMIDI+semitonesPerOct, pcSet)
+			if !shiftedUnderflow && fretRangeFromLocations(shifted).Max <= instrument.FretCount {
+				locs = shifted
+			}
+		}
 		locs = normalizeLocationsToNeck(locs, instrument.FretCount)
 		sortLocationsLowToHigh(locs)
 
@@ -63,11 +69,15 @@ func (s threeNPSStrategy) Generate(instance ScaleInstance, instrument Instrument
 	return positions, nil
 }
 
-func buildThreeNPSLocations(strings []StringSpec, startMIDI int, pcSet map[PitchClass]bool) []FretLocation {
+func buildThreeNPSLocations(strings []StringSpec, startMIDI int, pcSet map[PitchClass]bool) ([]FretLocation, bool) {
 	locs := make([]FretLocation, 0, len(strings)*3)
 	prevLast := startMIDI - 1
+	underflow := false
 
 	for _, spec := range strings {
+		if nextPitchInSet(prevLast+1, pcSet) < int(spec.OpenPitch) {
+			underflow = true
+		}
 		// Clamp search to open pitch so wide tuning intervals (e.g., Drop D / DADGAD) never emit negative frets.
 		searchStart := max(prevLast+1, int(spec.OpenPitch))
 		n1 := nextPitchInSet(searchStart, pcSet)
@@ -82,5 +92,5 @@ func buildThreeNPSLocations(strings []StringSpec, startMIDI int, pcSet map[Pitch
 		prevLast = n3
 	}
 
-	return locs
+	return locs, underflow
 }

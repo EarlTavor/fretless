@@ -168,7 +168,11 @@ export function fretRangeBounds(
   layout: FretboardLayout
 ): { startX: number; endX: number } {
   const startX =
-    range.min <= 0 ? layout.fretX(0) : layout.fretX(range.min - 1);
+    range.min <= 0
+      ? layout.fretX(0)
+      : range.min === 1
+        ? layout.nutX
+        : layout.fretX(range.min - 1);
   const endX =
     range.max <= 0 ? layout.nutX - layout.nutWidth : layout.fretX(range.max);
   return { startX, endX };

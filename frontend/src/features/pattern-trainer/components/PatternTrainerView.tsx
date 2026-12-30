@@ -250,6 +250,7 @@ export function PatternTrainerView() {
           <div className="flex flex-wrap items-center gap-3">
             <NoteAnswerPicker
               strictSpelling={pt.activeSession.strictSpelling}
+              allowDoubleAccidentals={true}
               selectedNote={pt.selectedNote}
               disabled={pt.feedback !== null || pt.submitting}
               onSelect={pt.setSelectedNote}

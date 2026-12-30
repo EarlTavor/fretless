@@ -45,4 +45,52 @@ describe("NoteAnswerPicker", () => {
     await user.click(screen.getByRole("button", { name: "Bb" }));
     expect(onSelect).toHaveBeenCalledWith("Bb");
   });
+
+  it("includes all 7 sharp and 7 flat enharmonic spellings in strict mode without double flats by default", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+
+    render(
+      <NoteAnswerPicker
+        strictSpelling={true}
+        selectedNote=""
+        onSelect={onSelect}
+      />
+    );
+
+    for (const note of ["C#", "D#", "E#", "F#", "G#", "A#", "B#"]) {
+      expect(screen.getByRole("button", { name: note })).toBeInTheDocument();
+    }
+    for (const note of ["Cb", "Db", "Eb", "Fb", "Gb", "Ab", "Bb"]) {
+      expect(screen.getByRole("button", { name: note })).toBeInTheDocument();
+    }
+    expect(screen.queryByRole("button", { name: "Bbb" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "E#" }));
+    expect(onSelect).toHaveBeenCalledWith("E#");
+
+    await user.click(screen.getByRole("button", { name: "Cb" }));
+    expect(onSelect).toHaveBeenCalledWith("Cb");
+  });
+
+  it("renders double-flat enharmonic spellings when allowDoubleAccidentals is true", async () => {
+    const user = userEvent.setup();
+    const onSelect = vi.fn();
+
+    render(
+      <NoteAnswerPicker
+        strictSpelling={true}
+        allowDoubleAccidentals={true}
+        selectedNote=""
+        onSelect={onSelect}
+      />
+    );
+
+    for (const note of ["Cbb", "Dbb", "Ebb", "Fbb", "Gbb", "Abb", "Bbb"]) {
+      expect(screen.getByRole("button", { name: note })).toBeInTheDocument();
+    }
+
+    await user.click(screen.getByRole("button", { name: "Bbb" }));
+    expect(onSelect).toHaveBeenCalledWith("Bbb");
+  });
 });

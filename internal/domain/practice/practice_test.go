@@ -508,3 +508,102 @@ func assertQuickResumeOrdering(t *testing.T) {
 		t.Errorf("expected session tie-break, got %+v", gotTie.QuickResumeTarget)
 	}
 }
+
+func TestBuildPositionConnectionView_AllStrategiesAllKeys22Frets(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+	scales := catalog.ListScales()
+	tunings := catalog.ListTunings()
+	roots := music.CanonicalRootKeys()
+
+	for _, strategyID := range []string{"pentatonic_5pos", "caged", "3nps"} {
+		strategy, err := catalog.GetStrategy(strategyID)
+		if err != nil {
+			t.Fatalf("GetStrategy(%q): %v", strategyID, err)
+		}
+		t.Run(strategyID, func(t *testing.T) {
+			t.Parallel()
+			for _, tuning := range tunings {
+				instrument := music.InstrumentConfig{Tuning: tuning, FretCount: 22}
+				for _, scale := range scales {
+					if !strategy.Supports(scale, tuning) {
+						continue
+					}
+					for _, root := range roots {
+						inst, instErr := catalog.InstantiateScale(scale.ID, root)
+						if instErr != nil {
+							t.Fatalf("InstantiateScale: %v", instErr)
+						}
+						positions, genErr := strategy.Generate(inst, instrument)
+						if genErr != nil {
+							t.Fatalf("Generate: %v", genErr)
+						}
+						for i := range positions {
+							primary := i + 1
+							adjacent := (i+1)%len(positions) + 1
+							view, connErr := practice.BuildPositionConnectionView(positions, primary, adjacent, instrument.FretCount)
+							if connErr != nil {
+								t.Fatalf("BuildPositionConnectionView(%s, %s, %s, %s, %d->%d): %v",
+									strategyID, tuning.ID, scale.ID, root, primary, adjacent, connErr)
+							}
+							if len(view.Connection.SharedLocations) == 0 {
+								t.Errorf("zero overlap for %s %s %s %s pair %d->%d",
+									strategyID, tuning.ID, scale.ID, root, primary, adjacent)
+							}
+						}
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestGenerateQuestions_ShortNeck12FretsScopedPositions(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+	instrument := newTestInstrument(t, "standard_6", 12)
+
+	cases := []struct {
+		name       string
+		strategyID string
+		scaleID    string
+		root       string
+		posIndex   int
+	}{
+		{name: "A Minor Pentatonic Pos 3 on 12 frets", strategyID: "pentatonic_5pos", scaleID: "minor_pentatonic", root: "A", posIndex: 3},
+		{name: "C Major 3NPS Pattern 1 on 12 frets", strategyID: "3nps", scaleID: "major_scale", root: "C", posIndex: 1},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			strategy, err := catalog.GetStrategy(tc.strategyID)
+			if err != nil {
+				t.Fatalf("GetStrategy: %v", err)
+			}
+			inst := newTestScale(t, tc.scaleID, tc.root)
+			positions, err := strategy.Generate(inst, instrument)
+			if err != nil {
+				t.Fatalf("Generate: %v", err)
+			}
+			pos := positions[tc.posIndex-1]
+			cfg := practice.ExerciseConfig{
+				Category:      practice.CategoryNoteID,
+				Difficulty:    practice.DifficultyBeginner,
+				StringRange:   music.StringRange{Min: 1, Max: 6},
+				FretRange:     pos.FretRange,
+				QuestionCount: 5,
+			}
+			qs, err := practice.GenerateQuestions(cfg, instrument, &inst, pos.Locations, "auto", newDeterministicRNG())
+			if err != nil {
+				t.Fatalf("GenerateQuestions failed for %s: %v", tc.name, err)
+			}
+			if len(qs) != 5 {
+				t.Fatalf("len(qs) = %d, want 5", len(qs))
+			}
+		})
+	}
+}

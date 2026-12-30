@@ -449,4 +449,29 @@ describe("Fretboard", () => {
     expect(gridSpy).not.toHaveBeenCalled();
     observer.disconnect();
   });
+
+  it("renders system-appropriate bracket labels for Pentatonic, CAGED, and 3NPS positions", () => {
+    const systemPositions: readonly FretboardPositionView[] = [
+      { index: 1, label: "Position 1", fretRange: { min: 5, max: 8 }, octaveVariants: [], locations: [] },
+      { index: 2, label: "C Shape", fretRange: { min: 0, max: 3 }, octaveVariants: [], locations: [] },
+      { index: 3, label: "A Shape", fretRange: { min: 2, max: 6 }, octaveVariants: [], locations: [] },
+      { index: 4, label: "Pattern 4 (Lydian)", fretRange: { min: 8, max: 13 }, octaveVariants: [], locations: [] },
+    ];
+
+    render(
+      <Fretboard
+        {...baseProps({
+          viewMode: "full",
+          activePosition: 1,
+          showPositionBoundaries: true,
+          positions: systemPositions,
+        })}
+      />
+    );
+
+    expect(screen.getByTestId("position-bracket-1")).toHaveTextContent("Pos 1");
+    expect(screen.getByTestId("position-bracket-2")).toHaveTextContent("C Shape");
+    expect(screen.getByTestId("position-bracket-3")).toHaveTextContent("A Shape");
+    expect(screen.getByTestId("position-bracket-4")).toHaveTextContent("Pat 4");
+  });
 });

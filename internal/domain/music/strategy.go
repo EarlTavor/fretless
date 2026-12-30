@@ -94,6 +94,35 @@ func sortLocationsLowToHigh(locs []FretLocation) {
 	})
 }
 
+func shiftLocationsDownIfFits(locs []FretLocation, fretCount int) []FretLocation {
+	if len(locs) == 0 {
+		return locs
+	}
+
+	out := slices.Clone(locs)
+	fr := fretRangeFromLocations(out)
+	for fr.Max > fretCount && fr.Min >= semitonesPerOct {
+		for i := range out {
+			out[i].Fret -= semitonesPerOct
+		}
+		fr = fretRangeFromLocations(out)
+	}
+
+	return out
+}
+
+func normalizeLocationsToNeck(locs []FretLocation, fretCount int) []FretLocation {
+	shifted := shiftLocationsDownIfFits(locs, fretCount)
+	out := make([]FretLocation, 0, len(shifted))
+	for _, loc := range shifted {
+		if loc.Fret >= 0 && loc.Fret <= fretCount {
+			out = append(out, loc)
+		}
+	}
+
+	return out
+}
+
 // ConnectPositions classifies locations into SharedLocations, PrimaryOnly, and AdjacentOnly.
 func ConnectPositions(primary, adjacent ScalePosition) PositionConnection {
 	primarySet := make(map[FretLocation]bool, len(primary.Locations))

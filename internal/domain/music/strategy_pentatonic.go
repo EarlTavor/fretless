@@ -46,13 +46,19 @@ func (s pentatonic5PosStrategy) Generate(instance ScaleInstance, instrument Inst
 
 	positions := make([]ScalePosition, 5)
 	for posIdx := range 5 {
-		locs := buildTwoNPSLocations(strings, startMIDI, pentSet)
-		locs = normalizeLocationsToNeck(locs, instrument.FretCount)
+		locs, underflow := buildTwoNPSLocations(strings, startMIDI, pentSet)
+		if underflow {
+			shifted, shiftedUnderflow := buildTwoNPSLocations(strings, startMIDI+semitonesPerOct, pentSet)
+			if !shiftedUnderflow && fretRangeFromLocations(shifted).Max <= instrument.FretCount {
+				locs = shifted
+			}
+		}
+		locs = shiftLocationsDownIfFits(locs, instrument.FretCount)
 
 		if hasBlue {
 			locs = addBlueNotesToBox(strings, locs, bluePC, instrument.FretCount)
-			locs = normalizeLocationsToNeck(locs, instrument.FretCount)
 		}
+		locs = normalizeLocationsToNeck(locs, instrument.FretCount)
 
 		sortLocationsLowToHigh(locs)
 		fretRange := fretRangeFromLocations(locs)
@@ -85,11 +91,15 @@ func extractPentatonicSkeleton(instance ScaleInstance) (pentSet map[PitchClass]b
 	return pentSet, bluePC, hasBlue
 }
 
-func buildTwoNPSLocations(strings []StringSpec, startMIDI int, pcSet map[PitchClass]bool) []FretLocation {
+func buildTwoNPSLocations(strings []StringSpec, startMIDI int, pcSet map[PitchClass]bool) ([]FretLocation, bool) {
 	locs := make([]FretLocation, 0, len(strings)*2)
 	prevLast := startMIDI - 1
+	underflow := false
 
 	for _, spec := range strings {
+		if nextPitchInSet(prevLast+1, pcSet) < int(spec.OpenPitch) {
+			underflow = true
+		}
 		searchStart := max(prevLast+1, int(spec.OpenPitch))
 		first := nextPitchInSet(searchStart, pcSet)
 		second := nextPitchInSet(first+1, pcSet)
@@ -101,21 +111,7 @@ func buildTwoNPSLocations(strings []StringSpec, startMIDI int, pcSet map[PitchCl
 		prevLast = second
 	}
 
-	return locs
-}
-
-func normalizeLocationsToNeck(locs []FretLocation, fretCount int) []FretLocation {
-	fr := fretRangeFromLocations(locs)
-	if fr.Max <= fretCount || fr.Min < semitonesPerOct {
-		return locs
-	}
-
-	shifted := make([]FretLocation, len(locs))
-	for i, loc := range locs {
-		shifted[i] = FretLocation{StringNumber: loc.StringNumber, Fret: loc.Fret - semitonesPerOct}
-	}
-
-	return shifted
+	return locs, underflow
 }
 
 type stringPairSpan struct {

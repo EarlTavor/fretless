@@ -6,6 +6,17 @@ import {
   type PackedPositionLane,
   fretRangeBounds,
 } from "./geometry";
+import type { FretboardPositionView } from "./types";
+
+function formatBracketLabel(position: FretboardPositionView): string {
+  if (position.label.startsWith("Position ")) {
+    return `Pos ${position.index}`;
+  }
+  if (position.label.startsWith("Pattern ")) {
+    return `Pat ${position.index}`;
+  }
+  return position.label;
+}
 
 interface FretboardPositionLayerProps {
   layout: FretboardLayout;
@@ -137,7 +148,7 @@ export const FretboardPositionLayer = memo(function FretboardPositionLayer({
                   : "var(--color-text-secondary)"
               }
             >
-              {`Pos ${position.index}`}
+              {formatBracketLabel(position)}
             </text>
           </g>
         );

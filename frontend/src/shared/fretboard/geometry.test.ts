@@ -7,6 +7,7 @@ import {
   clampZoom,
   computeFocusScrollLeft,
   computeFretboardLayout,
+  fretRangeBounds,
   packPositionLanes,
 } from "./geometry";
 import type { FretboardPositionView } from "./types";
@@ -109,5 +110,31 @@ describe("fretboard geometry", () => {
     expect(leftMid).toBeGreaterThan(0);
     expect(leftMid).toBeLessThan(maxScroll);
     expect(leftHigh).toBe(maxScroll);
+  });
+
+  it("computes exact fretRangeBounds starting at the nut for fret 1 without including open strings", () => {
+    const layout = computeFretboardLayout({
+      stringCount: 6,
+      fretCount: 22,
+      zoomLevel: 1.0,
+      bracketLaneCount: 0,
+    });
+
+    expect(fretRangeBounds({ min: 0, max: 3 }, layout)).toEqual({
+      startX: layout.fretX(0),
+      endX: layout.fretX(3),
+    });
+    expect(fretRangeBounds({ min: 1, max: 4 }, layout)).toEqual({
+      startX: layout.nutX,
+      endX: layout.fretX(4),
+    });
+    expect(fretRangeBounds({ min: 2, max: 5 }, layout)).toEqual({
+      startX: layout.fretX(1),
+      endX: layout.fretX(5),
+    });
+    expect(fretRangeBounds({ min: 0, max: 0 }, layout)).toEqual({
+      startX: layout.fretX(0),
+      endX: layout.nutX - layout.nutWidth,
+    });
   });
 });

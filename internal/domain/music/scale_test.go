@@ -12,6 +12,7 @@ const (
 	testScaleMinorPentatonic = "minor_pentatonic"
 	testScaleMajorScale      = "major_scale"
 	testScaleMinorBlues      = "minor_blues"
+	testScaleMajorBlues      = "major_blues"
 	testStrategyPentatonic5  = "pentatonic_5pos"
 	testStrategyCAGED        = "caged"
 	testStrategy3NPS         = "3nps"
@@ -63,7 +64,7 @@ func TestScaleCatalog_AllSixScalesAcrossTwelveKeys(t *testing.T) {
 		testScaleMajorScale:      7,
 		"natural_minor":          7,
 		testScaleMinorBlues:      6,
-		"major_blues":            6,
+		testScaleMajorBlues:      6,
 	}
 
 	if len(scales) != len(wantCounts) {
@@ -189,5 +190,163 @@ func TestInstantiateScale_ExactDiatonicSpelling(t *testing.T) {
 		if _, err := catalog.InstantiateScale("unknown", music.SpelledNote{Letter: music.LetterC}); !errors.Is(err, domain.ErrNotFound) {
 			t.Errorf("error = %v, want ErrNotFound", err)
 		}
+	})
+}
+
+func assertIndependentKeySpellings(t *testing.T, catalog *music.Catalog) {
+	t.Helper()
+
+	tests := []struct {
+		name      string
+		scaleID   string
+		root      string
+		wantNotes []string
+		wantDegs  []string
+	}{
+		{
+			name:      "F# Major",
+			scaleID:   testScaleMajorScale,
+			root:      "F#",
+			wantNotes: []string{"F#", "G#", "A#", "B", "C#", "D#", "E#"},
+			wantDegs:  []string{"1", "2", "3", "4", "5", "6", "7"},
+		},
+		{
+			name:      "Eb Natural Minor",
+			scaleID:   "natural_minor",
+			root:      "Eb",
+			wantNotes: []string{"Eb", "F", "Gb", "Ab", "Bb", "Cb", "Db"},
+			wantDegs:  []string{"1", "2", "b3", "4", "5", "b6", "b7"},
+		},
+		{
+			name:      "E Major Pentatonic",
+			scaleID:   "major_pentatonic",
+			root:      "E",
+			wantNotes: []string{"E", "F#", "G#", "B", "C#"},
+			wantDegs:  []string{"1", "2", "3", "5", "6"},
+		},
+		{
+			name:      "F Minor Blues",
+			scaleID:   testScaleMinorBlues,
+			root:      "F",
+			wantNotes: []string{"F", "Ab", "Bb", "Cb", "C", "Eb"},
+			wantDegs:  []string{"1", "b3", "4", "b5", "5", "b7"},
+		},
+		{
+			name:      "Eb Minor Blues",
+			scaleID:   testScaleMinorBlues,
+			root:      "Eb",
+			wantNotes: []string{"Eb", "Gb", "Ab", "Bbb", "Bb", "Db"},
+			wantDegs:  []string{"1", "b3", "4", "b5", "5", "b7"},
+		},
+		{
+			name:      "Bb Major Blues",
+			scaleID:   testScaleMajorBlues,
+			root:      "Bb",
+			wantNotes: []string{"Bb", "C", "Db", "D", "F", "G"},
+			wantDegs:  []string{"1", "2", "b3", "3", "5", "6"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			root, err := music.ParseSpelledNote(tt.root)
+			if err != nil {
+				t.Fatalf("ParseSpelledNote(%q): %v", tt.root, err)
+			}
+			inst, err := catalog.InstantiateScale(tt.scaleID, root)
+			if err != nil {
+				t.Fatalf("InstantiateScale(%q, %q): %v", tt.scaleID, tt.root, err)
+			}
+
+			gotNotes := make([]string, len(inst.Notes))
+			gotDegs := make([]string, len(inst.Notes))
+			for i, n := range inst.Notes {
+				gotNotes[i] = n.Spelled.String()
+				gotDegs[i] = n.Degree.Label
+			}
+			if !slices.Equal(gotNotes, tt.wantNotes) {
+				t.Errorf("notes = %v, want %v", gotNotes, tt.wantNotes)
+			}
+			if !slices.Equal(gotDegs, tt.wantDegs) {
+				t.Errorf("degrees = %v, want %v", gotDegs, tt.wantDegs)
+			}
+		})
+	}
+}
+
+func assertCMajorFretSanityChecks(t *testing.T, catalog *music.Catalog) {
+	t.Helper()
+
+	tuning, err := catalog.GetTuning(testTuningStandard6)
+	if err != nil {
+		t.Fatalf("GetTuning: %v", err)
+	}
+	inst, err := catalog.InstantiateScale(testScaleMajorScale, music.SpelledNote{Letter: music.LetterC})
+	if err != nil {
+		t.Fatalf("InstantiateScale: %v", err)
+	}
+	proj, err := music.ProjectFretboard(music.ProjectionRequest{
+		Instance:   inst,
+		Instrument: music.InstrumentConfig{Tuning: tuning, FretCount: music.DefaultFretCount},
+		ViewMode:   music.ViewModeFull,
+		LabelMode:  music.LabelModeNote,
+	})
+	if err != nil {
+		t.Fatalf("ProjectFretboard: %v", err)
+	}
+
+	byLoc := make(map[music.FretLocation]music.ProjectedNote, len(proj.Notes))
+	for _, n := range proj.Notes {
+		byLoc[n.Location] = n
+	}
+
+	checks := []struct {
+		loc        music.FretLocation
+		wantMIDI   music.MIDINote
+		wantNote   string
+		wantOctave int
+		wantDegree string
+	}{
+		{loc: music.FretLocation{StringNumber: 6, Fret: 8}, wantMIDI: 48, wantNote: "C", wantOctave: 3, wantDegree: "1"},
+		{loc: music.FretLocation{StringNumber: 6, Fret: 10}, wantMIDI: 50, wantNote: "D", wantOctave: 3, wantDegree: "2"},
+		{loc: music.FretLocation{StringNumber: 6, Fret: 12}, wantMIDI: 52, wantNote: "E", wantOctave: 3, wantDegree: "3"},
+		{loc: music.FretLocation{StringNumber: 5, Fret: 3}, wantMIDI: 48, wantNote: "C", wantOctave: 3, wantDegree: "1"},
+		{loc: music.FretLocation{StringNumber: 5, Fret: 5}, wantMIDI: 50, wantNote: "D", wantOctave: 3, wantDegree: "2"},
+		{loc: music.FretLocation{StringNumber: 5, Fret: 7}, wantMIDI: 52, wantNote: "E", wantOctave: 3, wantDegree: "3"},
+		{loc: music.FretLocation{StringNumber: 4, Fret: 5}, wantMIDI: 55, wantNote: "G", wantOctave: 3, wantDegree: "5"},
+		{loc: music.FretLocation{StringNumber: 3, Fret: 5}, wantMIDI: 60, wantNote: "C", wantOctave: 4, wantDegree: "1"},
+		{loc: music.FretLocation{StringNumber: 2, Fret: 1}, wantMIDI: 60, wantNote: "C", wantOctave: 4, wantDegree: "1"},
+		{loc: music.FretLocation{StringNumber: 1, Fret: 8}, wantMIDI: 72, wantNote: "C", wantOctave: 5, wantDegree: "1"},
+	}
+
+	for _, c := range checks {
+		got, ok := byLoc[c.loc]
+		if !ok {
+			t.Errorf("missing projected note at %+v", c.loc)
+			continue
+		}
+		if got.Pitch != c.wantMIDI || got.Spelled.String() != c.wantNote || got.Octave != c.wantOctave || got.Degree == nil || got.Degree.Label != c.wantDegree {
+			t.Errorf("at %+v got (midi=%d, note=%s%d, deg=%v), want (midi=%d, note=%s%d, deg=%s)",
+				c.loc, got.Pitch, got.Spelled.String(), got.Octave, got.Degree,
+				c.wantMIDI, c.wantNote, c.wantOctave, c.wantDegree)
+		}
+	}
+}
+
+func TestScaleCatalog_IndependentAllSixScalesKeySpotChecksAndSanity(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+
+	t.Run("tricky enharmonic key spellings across all six scales", func(t *testing.T) {
+		t.Parallel()
+		assertIndependentKeySpellings(t, catalog)
+	})
+
+	t.Run("C Major standard tuning fret sanity checks", func(t *testing.T) {
+		t.Parallel()
+		assertCMajorFretSanityChecks(t, catalog)
 	})
 }

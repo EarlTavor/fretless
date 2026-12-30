@@ -1,5 +1,6 @@
 interface NoteAnswerPickerProps {
   strictSpelling: boolean;
+  allowDoubleAccidentals?: boolean;
   selectedNote: string;
   disabled?: boolean;
   onSelect: (spelledNote: string) => void;
@@ -21,8 +22,17 @@ const CANONICAL_NOTES: readonly string[] = [
 ];
 
 const NATURAL_NOTES: readonly string[] = ["C", "D", "E", "F", "G", "A", "B"];
-const SHARP_NOTES: readonly string[] = ["C#", "D#", "F#", "G#", "A#"];
-const FLAT_NOTES: readonly string[] = ["Db", "Eb", "Gb", "Ab", "Bb"];
+const SHARP_NOTES: readonly string[] = ["C#", "D#", "E#", "F#", "G#", "A#", "B#"];
+const FLAT_NOTES: readonly string[] = ["Cb", "Db", "Eb", "Fb", "Gb", "Ab", "Bb"];
+const DOUBLE_FLAT_NOTES: readonly string[] = [
+  "Cbb",
+  "Dbb",
+  "Ebb",
+  "Fbb",
+  "Gbb",
+  "Abb",
+  "Bbb",
+];
 
 function NoteButton({
   note,
@@ -54,6 +64,7 @@ function NoteButton({
 
 export function NoteAnswerPicker({
   strictSpelling,
+  allowDoubleAccidentals = false,
   selectedNote,
   disabled = false,
   onSelect,
@@ -120,6 +131,20 @@ export function NoteAnswerPicker({
           />
         ))}
       </div>
+      {allowDoubleAccidentals ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="w-14 text-xs text-text-muted">Double b</span>
+          {DOUBLE_FLAT_NOTES.map((note) => (
+            <NoteButton
+              key={note}
+              note={note}
+              selected={selectedNote === note}
+              disabled={disabled}
+              onSelect={onSelect}
+            />
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

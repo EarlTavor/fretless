@@ -225,7 +225,12 @@ func (n SpelledNote) MIDI(octave int) (MIDINote, error) {
 
 // SpelledOctave returns the displayed SPN octave for a sounding MIDI note paired with this spelling.
 func (n SpelledNote) SpelledOctave(midi MIDINote) int {
-	return (int(midi)-int(n.Accidental))/semitonesPerOct - 1
+	diff := int(midi) - int(n.Accidental)
+	if diff < 0 {
+		return (diff-(semitonesPerOct-1))/semitonesPerOct - 1
+	}
+
+	return diff/semitonesPerOct - 1
 }
 
 // FormatPitchClass formats a pitch class according to the accidental preference ("auto", "sharp", or "flat").

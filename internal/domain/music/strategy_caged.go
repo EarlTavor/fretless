@@ -52,7 +52,7 @@ func (s cagedStrategy) Generate(instance ScaleInstance, instrument InstrumentCon
 
 	shapes := []cagedShapeSpec{
 		{label: "C Shape", minOffset: -8, maxOffset: -5},
-		{label: "A Shape", minOffset: -6, maxOffset: -3},
+		{label: "A Shape", minOffset: -6, maxOffset: -2},
 		{label: "G Shape", minOffset: -4, maxOffset: 0},
 		{label: "E Shape", minOffset: -1, maxOffset: 2},
 		{label: "D Shape", minOffset: 1, maxOffset: 5},
