@@ -3,6 +3,7 @@ module fretless
 go 1.27
 
 require (
+	github.com/gen2brain/malgo v0.11.28
 	github.com/wailsapp/wails/v3 v3.2.0
 	modernc.org/sqlite v1.64.0
 )

@@ -9,11 +9,14 @@ import (
 	"fretless/internal/infrastructure/sqlite"
 	"log"
 
+	audioapp "fretless/internal/application/audio"
 	dashboardapp "fretless/internal/application/dashboard"
 	practiceapp "fretless/internal/application/practice"
 	scaleapp "fretless/internal/application/scale"
 	settingsapp "fretless/internal/application/settings"
 	wailsdelivery "fretless/internal/delivery/wails"
+	domainsettings "fretless/internal/domain/settings"
+	audioinfra "fretless/internal/infrastructure/audio"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -55,12 +58,18 @@ func main() {
 	scaleUC := scaleapp.NewUseCases(catalog, settingsUC, historyRepo)
 	practiceUC := practiceapp.NewUseCases(catalog, settingsUC, practiceRepo)
 	dashboardUC := dashboardapp.NewUseCases(historyRepo, practiceRepo, catalog)
+	audioEngine := audioinfra.NewMalgoEngine()
+	audioUC := audioapp.NewUseCases(audioEngine, emitter, settingsUC, catalog)
+	emitter.SetSettingsObserver(func(next domainsettings.AppSettings) {
+		audioUC.OnSettingsUpdated(ctx, next)
+	})
 
-	// Register SettingsService first so reverse shutdown closes SQLite after dependent services.
+	// Register SettingsService first so reverse shutdown stops AudioService before SQLite closes.
 	settingsService := wailsdelivery.NewSettingsService(settingsUC, db)
 	scaleService := wailsdelivery.NewScaleService(scaleUC)
 	practiceService := wailsdelivery.NewPracticeService(practiceUC)
 	dashboardService := wailsdelivery.NewDashboardService(dashboardUC)
+	audioService := wailsdelivery.NewAudioService(audioUC)
 	systemService := wailsdelivery.NewSystemService(appName, appVersion)
 
 	app := application.New(application.Options{
@@ -71,6 +80,7 @@ func main() {
 			application.NewService(scaleService),
 			application.NewService(practiceService),
 			application.NewService(dashboardService),
+			application.NewService(audioService),
 			application.NewService(systemService),
 		},
 		Assets: application.AssetOptions{

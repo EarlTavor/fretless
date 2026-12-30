@@ -20,6 +20,11 @@ const mockRecordScaleStudy = vi.fn();
 const mockGetSummary = vi.fn();
 const mockGetPatternView = vi.fn();
 const mockGetPositionConnection = vi.fn();
+const mockListInputDevices = vi.fn();
+const mockStartDetection = vi.fn();
+const mockStopDetection = vi.fn();
+const mockUpdateDetectionContext = vi.fn();
+const mockGetStatus = vi.fn();
 const mockEventsOn = vi.fn();
 const mockUnsubscribe = vi.fn();
 
@@ -57,6 +62,13 @@ vi.mock("@bindings/fretless/internal/delivery/wails", () => ({
     SubmitExerciseAnswer: vi.fn(),
     CompleteSession: vi.fn(),
     AbandonSession: vi.fn(),
+  },
+  AudioService: {
+    ListInputDevices: () => mockListInputDevices(),
+    StartDetection: (req: unknown) => mockStartDetection(req),
+    StopDetection: () => mockStopDetection(),
+    UpdateDetectionContext: (req: unknown) => mockUpdateDetectionContext(req),
+    GetStatus: () => mockGetStatus(),
   },
 }));
 
@@ -152,6 +164,22 @@ describe("App shell", () => {
     mockGetSummary.mockReset();
     mockGetPatternView.mockReset();
     mockGetPositionConnection.mockReset();
+    mockListInputDevices.mockReset().mockResolvedValue([
+      { id: "dev-1", name: "USB Guitar", isDefault: true, maxChannels: 1, supportedRates: [44100] },
+    ]);
+    mockStartDetection.mockReset();
+    mockStopDetection.mockReset().mockResolvedValue(undefined);
+    mockUpdateDetectionContext.mockReset().mockResolvedValue(undefined);
+    mockGetStatus.mockReset().mockResolvedValue({
+      status: "idle",
+      deviceId: "",
+      deviceName: "",
+      sampleRate: 0,
+      channels: 0,
+      errorCode: "",
+      errorMessage: "",
+      warningMessage: "",
+    });
     mockEventsOn.mockReset();
     mockUnsubscribe.mockReset();
     mockEventsOn.mockReturnValue(mockUnsubscribe);
@@ -291,7 +319,7 @@ describe("App shell", () => {
     ).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("displays loading state then backend diagnostics when IPC resolves", async () => {
+  it("routes Audio Detection to AudioDetectionView and reflects AppHeader backend status", async () => {
     const user = userEvent.setup();
     let resolveInfo!: (value: typeof sampleInfo) => void;
     mockGetAppInfo.mockReturnValue(
@@ -305,34 +333,20 @@ describe("App shell", () => {
 
     expect(screen.getByRole("status")).toHaveTextContent("Connecting...");
     expect(
-      screen.getByText("Connecting to the Go backend service...")
+      await screen.findByRole("button", { name: "Start Detection" })
     ).toBeInTheDocument();
 
     resolveInfo(sampleInfo);
 
-    expect(await screen.findByText("go1.27.5")).toBeInTheDocument();
-    expect(screen.getByText("windows/amd64")).toBeInTheDocument();
-    expect(screen.getByText("0.1.0")).toBeInTheDocument();
-    expect(screen.getByText("ok")).toBeInTheDocument();
-    expect(screen.getByText(/connected/i)).toBeInTheDocument();
+    expect(await screen.findByText(/connected/i)).toBeInTheDocument();
   });
 
-  it("displays error state with retry button and recovers when retried", async () => {
-    const user = userEvent.setup();
-    mockGetAppInfo
-      .mockRejectedValueOnce(new Error("Bridge offline"))
-      .mockResolvedValueOnce(sampleInfo);
+  it("shows Backend Error badge in AppHeader when GetAppInfo rejects", async () => {
+    mockGetAppInfo.mockRejectedValueOnce(new Error("Bridge offline"));
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Audio Detection" }));
 
-    expect(await screen.findByText("Bridge offline")).toBeInTheDocument();
-    expect(screen.getByText(/backend error/i)).toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: /retry/i }));
-
-    expect(await screen.findByText("go1.27.5")).toBeInTheDocument();
-    expect(mockGetAppInfo).toHaveBeenCalledTimes(2);
+    expect(await screen.findByText(/backend error/i)).toBeInTheDocument();
   });
 
   it("routes Pattern Trainer and Fretboard Trainer modules to real views", async () => {

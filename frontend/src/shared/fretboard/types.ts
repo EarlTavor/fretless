@@ -60,6 +60,9 @@ export interface DetectedFretMarker {
   fret: number;
   inScale?: boolean;
   isRoot?: boolean;
+  noteName?: string;
+  degree?: string;
+  hasUnderlyingNote?: boolean;
 }
 
 export interface FretboardProps {

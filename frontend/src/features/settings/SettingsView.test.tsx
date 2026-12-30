@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SettingsView } from "@features/settings";
@@ -8,6 +8,22 @@ const mockGetSettings = vi.fn();
 const mockUpdateSettings = vi.fn();
 const mockResetSettings = vi.fn();
 const mockListTunings = vi.fn();
+const mockListInputDevices = vi.fn();
+const mockStartDetection = vi.fn();
+const mockStopDetection = vi.fn();
+const mockGetStatus = vi.fn();
+const mockUnsubscribe = vi.fn();
+
+const eventHandlers = new Map<string, (event: { data: unknown }) => void>();
+
+vi.mock("@wailsio/runtime", () => ({
+  Events: {
+    On: (name: string, cb: (event: { data: unknown }) => void) => {
+      eventHandlers.set(name, cb);
+      return mockUnsubscribe;
+    },
+  },
+}));
 
 vi.mock("@bindings/fretless/internal/delivery/wails", () => ({
   SettingsService: {
@@ -15,6 +31,12 @@ vi.mock("@bindings/fretless/internal/delivery/wails", () => ({
     UpdateSettings: (req: unknown) => mockUpdateSettings(req),
     ResetSettings: () => mockResetSettings(),
     ListTunings: () => mockListTunings(),
+  },
+  AudioService: {
+    ListInputDevices: () => mockListInputDevices(),
+    StartDetection: (req: unknown) => mockStartDetection(req),
+    StopDetection: () => mockStopDetection(),
+    GetStatus: () => mockGetStatus(),
   },
 }));
 
@@ -58,12 +80,41 @@ const tunings = [
   },
 ];
 
+const devices = [
+  { id: "dev-1", name: "Tank-G", isDefault: true, maxChannels: 2, supportedRates: [44100] },
+  { id: "dev-2", name: "Scarlett Solo", isDefault: false, maxChannels: 2, supportedRates: [48000] },
+];
+
 describe("SettingsView", () => {
   beforeEach(() => {
+    eventHandlers.clear();
     mockGetSettings.mockReset();
     mockUpdateSettings.mockReset();
     mockResetSettings.mockReset();
     mockListTunings.mockReset();
+    mockListInputDevices.mockReset().mockResolvedValue(devices);
+    mockStartDetection.mockReset().mockResolvedValue({
+      status: "listening",
+      deviceId: "dev-1",
+      deviceName: "Tank-G",
+      sampleRate: 44100,
+      channels: 2,
+      errorCode: "",
+      errorMessage: "",
+      warningMessage: "",
+    });
+    mockStopDetection.mockReset().mockResolvedValue(undefined);
+    mockGetStatus.mockReset().mockResolvedValue({
+      status: "idle",
+      deviceId: "",
+      deviceName: "",
+      sampleRate: 0,
+      channels: 0,
+      errorCode: "",
+      errorMessage: "",
+      warningMessage: "",
+    });
+    mockUnsubscribe.mockReset();
     document.documentElement.style.fontSize = "";
     useSettingsStore.setState({
       settings: defaultSettings,
@@ -74,7 +125,7 @@ describe("SettingsView", () => {
     });
   });
 
-  it("renders all 4 dark-only sections including disabled Phase 5 audio controls", () => {
+  it("renders all 4 dark-only sections with live audio controls enabled and no Phase 5 placeholder", async () => {
     render(<SettingsView />);
 
     expect(
@@ -90,19 +141,67 @@ describe("SettingsView", () => {
       screen.getByRole("heading", { level: 2, name: "Appearance" })
     ).toBeInTheDocument();
 
-    expect(screen.getByLabelText("Input device")).toBeDisabled();
-    expect(screen.getAllByText(/Phase 5/i).length).toBeGreaterThanOrEqual(1);
+    const deviceSelect = await screen.findByLabelText("Input device");
+    expect(deviceSelect).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Test Input" })).toBeEnabled();
+    expect(screen.queryByText(/Phase 5/i)).toBeNull();
     expect(screen.getByText(/Dark mode only/i)).toBeInTheDocument();
     expect(screen.queryByRole("switch", { name: /light mode|theme/i })).toBeNull();
   });
 
-  it("edits draft values, enables Save/Cancel, saves changes, and updates root fontSize", async () => {
+  it("supports Test Input live dBFS meter, clipping, mid-test draft device restart, and auto-stop on unmount", async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(<SettingsView />);
+
+    await waitFor(() => expect(mockListInputDevices).toHaveBeenCalledTimes(1));
+
+    await user.click(screen.getByRole("button", { name: "Test Input" }));
+    expect(mockStartDetection).toHaveBeenCalledWith({
+      deviceId: "",
+      fallbackDeviceName: "",
+      context: { scaleActive: false, scaleId: "", rootKey: "", stringRange: null },
+    });
+
+    expect(await screen.findByRole("button", { name: "Stop Test" })).toBeInTheDocument();
+
+    act(() => {
+      eventHandlers.get("audio:level")?.({
+        data: { rms: 0.99, db: -0.5, clipped: true },
+      });
+    });
+
+    expect(screen.getByText("-0.5 dBFS")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-clipping-badge")).toBeInTheDocument();
+    expect(screen.getByTestId("settings-threshold-marker")).toBeInTheDocument();
+
+    // Switching draft device while Test Input is running restarts onto the new device immediately.
+    await user.selectOptions(screen.getByLabelText("Input device"), "dev-2");
+    await waitFor(() => {
+      expect(mockStartDetection).toHaveBeenLastCalledWith({
+        deviceId: "dev-2",
+        fallbackDeviceName: "Scarlett Solo",
+        context: { scaleActive: false, scaleId: "", rootKey: "", stringRange: null },
+      });
+    });
+    expect(screen.getByText(/unsaved/i)).toBeInTheDocument();
+
+    unmount();
+    expect(mockStopDetection).toHaveBeenCalled();
+  });
+
+  it("edits draft values including audio device id/name, saves changes, and updates root fontSize", async () => {
     const user = userEvent.setup();
     const expectedSaved = {
       ...defaultSettings,
       fretboard: {
         ...defaultSettings.fretboard,
         tuningId: "drop_d",
+      },
+      audio: {
+        ...defaultSettings.audio,
+        inputDeviceId: "dev-1",
+        inputDeviceName: "Tank-G",
       },
       practice: {
         ...defaultSettings.practice,
@@ -116,18 +215,20 @@ describe("SettingsView", () => {
 
     render(<SettingsView />);
 
+    await waitFor(() => expect(screen.getByRole("option", { name: /Tank-G/ })).toBeInTheDocument());
+
     const saveButton = screen.getByRole("button", { name: "Save Changes" });
     const cancelButton = screen.getByRole("button", { name: "Cancel" });
     expect(saveButton).toBeDisabled();
     expect(cancelButton).toBeDisabled();
 
     await user.selectOptions(screen.getByLabelText("Guitar tuning"), "drop_d");
+    await user.selectOptions(screen.getByLabelText("Input device"), "dev-1");
     await user.click(screen.getByRole("switch", { name: /Strict spelling/i }));
     await user.click(screen.getByRole("radio", { name: "125%" }));
 
     expect(saveButton).toBeEnabled();
     expect(cancelButton).toBeEnabled();
-    // uiScale applies on save, not while drafting.
     expect(document.documentElement.style.fontSize).toBe("");
 
     await user.click(saveButton);

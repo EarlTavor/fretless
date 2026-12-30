@@ -4,11 +4,24 @@ import (
 	"errors"
 	"fretless/internal/domain"
 	"log/slog"
+
+	domainaudio "fretless/internal/domain/audio"
 )
+
+const defaultAudioUnavailableMsg = "audio input is currently unavailable"
 
 func translateError(err error) error {
 	if err == nil {
 		return nil
+	}
+	if ae, ok := errors.AsType[*domainaudio.AudioError](err); ok {
+		if ae.Message != "" {
+			return errors.New(ae.Message)
+		}
+		return errors.New(defaultAudioUnavailableMsg)
+	}
+	if errors.Is(err, domain.ErrAudioUnavailable) {
+		return errors.New(defaultAudioUnavailableMsg)
 	}
 	if errors.Is(err, domain.ErrInvalidInput) {
 		return errors.New(err.Error())

@@ -12,6 +12,9 @@ import type * as wails$0 from "../../../../../fretless/internal/delivery/wails/m
 declare module "@wailsio/runtime" {
     namespace Events {
         interface CustomEvents {
+            "audio:level": wails$0.AudioLevelEventDTO;
+            "audio:pitch": wails$0.PitchDetectedEventDTO;
+            "audio:status": wails$0.AudioStatusEventDTO;
             "settings:updated": wails$0.AppSettingsDTO;
         }
     }

@@ -8,6 +8,43 @@ interface FretboardDetectedLayerProps {
   detectedLocations?: readonly DetectedFretMarker[];
 }
 
+function resolveMarkerVisuals(marker: DetectedFretMarker) {
+  if (marker.inScale === false) {
+    return {
+      ringStroke: "var(--color-brand-crimson)",
+      ringDasharray: "4 2",
+      fill: "var(--color-elevated)",
+      textFill: "var(--color-text-primary)",
+      doubleRing: false,
+    };
+  }
+  if (marker.isRoot) {
+    return {
+      ringStroke: "var(--color-brand-orange)",
+      ringDasharray: undefined,
+      fill: "var(--color-brand-orange)",
+      textFill: "var(--color-bg)",
+      doubleRing: true,
+    };
+  }
+  if (marker.inScale === true) {
+    return {
+      ringStroke: "var(--color-brand-burnt)",
+      ringDasharray: undefined,
+      fill: "var(--color-brand-teal)",
+      textFill: "var(--color-text-primary)",
+      doubleRing: false,
+    };
+  }
+  return {
+    ringStroke: "var(--color-brand-burnt)",
+    ringDasharray: undefined,
+    fill: "var(--color-elevated)",
+    textFill: "var(--color-text-primary)",
+    doubleRing: false,
+  };
+}
+
 export const FretboardDetectedLayer = memo(function FretboardDetectedLayer({
   layout,
   stringRowByNumber,
@@ -26,23 +63,64 @@ export const FretboardDetectedLayer = memo(function FretboardDetectedLayer({
         }
         const cx = layout.fretCenterX(marker.fret);
         const cy = layout.stringY(row);
-        const stroke = marker.inScale === false
-          ? "var(--color-brand-crimson)"
-          : marker.isRoot
-            ? "var(--color-brand-orange)"
-            : "var(--color-brand-burnt)";
+        const visuals = resolveMarkerVisuals(marker);
+        const standalone = marker.hasUnderlyingNote === false;
+        const label = marker.noteName ?? marker.degree ?? "";
 
         return (
-          <circle
+          <g
             key={`detected-${marker.stringNumber}-${marker.fret}`}
             data-testid={`detected-marker-${marker.stringNumber}-${marker.fret}`}
-            cx={cx}
-            cy={cy}
-            r={layout.noteRadius + 6}
-            fill="none"
-            stroke={stroke}
-            strokeWidth={2.5}
-          />
+          >
+            {visuals.doubleRing ? (
+              <circle
+                cx={cx}
+                cy={cy}
+                r={layout.noteRadius + 9.5}
+                fill="none"
+                stroke={visuals.ringStroke}
+                strokeWidth={1.5}
+                opacity={0.75}
+              />
+            ) : null}
+
+            <circle
+              className="fretless-detected-ring"
+              cx={cx}
+              cy={cy}
+              r={layout.noteRadius + 6}
+              fill="none"
+              stroke={visuals.ringStroke}
+              strokeWidth={2.5}
+              strokeDasharray={visuals.ringDasharray}
+            />
+
+            {standalone ? (
+              <>
+                <circle
+                  cx={cx}
+                  cy={cy}
+                  r={layout.noteRadius}
+                  fill={visuals.fill}
+                  stroke={visuals.ringStroke}
+                  strokeWidth={2}
+                  strokeDasharray={visuals.ringDasharray}
+                />
+                {label ? (
+                  <text
+                    x={cx}
+                    y={cy + 4}
+                    textAnchor="middle"
+                    fontSize={label.length > 2 ? 10 : 12.5}
+                    fontWeight={700}
+                    fill={visuals.textFill}
+                  >
+                    {label}
+                  </text>
+                ) : null}
+              </>
+            ) : null}
+          </g>
         );
       })}
     </g>

@@ -1,6 +1,6 @@
 import { AppHeader } from "@app/AppHeader";
 import { AppSidebar } from "@app/AppSidebar";
-import { PlaceholderModuleView } from "@app/PlaceholderModuleView";
+import { AudioDetectionView } from "@features/audio-detection";
 import { DashboardView } from "@features/dashboard";
 import { FretboardTrainerView } from "@features/fretboard-trainer";
 import { PatternTrainerView } from "@features/pattern-trainer";
@@ -24,7 +24,7 @@ export function MainLayout() {
       case "settings":
         return <SettingsView />;
       case "audio-detection":
-        return <PlaceholderModuleView />;
+        return <AudioDetectionView />;
     }
   };
 

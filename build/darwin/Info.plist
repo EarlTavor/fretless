@@ -25,5 +25,7 @@
             <string>true</string>
         <key>NSHumanReadableCopyright</key>
             <string>© 2026, My Company</string>
+        <key>NSMicrophoneUsageDescription</key>
+            <string>Fretless uses your selected audio input device locally to detect single guitar notes and highlight matching fretboard positions. Audio is never recorded or sent over the network.</string>
     </dict>
 </plist>

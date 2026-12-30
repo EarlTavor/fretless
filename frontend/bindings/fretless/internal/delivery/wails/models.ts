@@ -73,6 +73,26 @@ export interface AppearanceSettingsDTO {
 }
 
 /**
+ * AudioInputDeviceDTO describes an OS-visible audio capture device over Wails IPC.
+ */
+export interface AudioInputDeviceDTO {
+    "id": string;
+    "name": string;
+    "isDefault": boolean;
+    "maxChannels": number;
+    "supportedRates": number[] | null;
+}
+
+/**
+ * AudioLevelEventDTO is broadcast on audio:level updates.
+ */
+export interface AudioLevelEventDTO {
+    "rms": number;
+    "db": number;
+    "clipped": boolean;
+}
+
+/**
  * AudioSettingsDTO represents audio capture and pitch detection preferences over Wails IPC.
  */
 export interface AudioSettingsDTO {
@@ -82,6 +102,11 @@ export interface AudioSettingsDTO {
     "detectionThreshold": number;
     "referenceA4Hz": number;
 }
+
+/**
+ * AudioStatusEventDTO is broadcast on audio:status transitions.
+ */
+export type AudioStatusEventDTO = DetectionStatusDTO;
 
 /**
  * CategoryAccuracyDTO represents aggregate accuracy for one exercise category.
@@ -119,6 +144,30 @@ export interface DashboardSummaryDTO {
     "recentScales": DashboardRecentScaleDTO[] | null;
     "recentSessions": SessionSummaryDTO[] | null;
     "quickResumeTarget": QuickResumeTargetDTO | null;
+}
+
+/**
+ * DetectionContextDTO configures optional scale comparison and string-range filtering.
+ */
+export interface DetectionContextDTO {
+    "scaleActive": boolean;
+    "scaleId": string;
+    "rootKey": string;
+    "stringRange": StringRangeDTO | null;
+}
+
+/**
+ * DetectionStatusDTO reports the current audio engine lifecycle and device metadata.
+ */
+export interface DetectionStatusDTO {
+    "status": string;
+    "deviceId": string;
+    "deviceName": string;
+    "sampleRate": number;
+    "channels": number;
+    "errorCode": string;
+    "errorMessage": string;
+    "warningMessage": string;
 }
 
 /**
@@ -224,6 +273,27 @@ export interface PatternViewRequestDTO {
     "teachingSystemId": string;
     "positionIndex": number;
     "stage": number;
+}
+
+/**
+ * PitchDetectedEventDTO is broadcast on audio:pitch updates.
+ */
+export interface PitchDetectedEventDTO {
+    "active": boolean;
+    "noteName": string;
+    "octave": number;
+    "pitchClass": number;
+    "midi": number;
+    "frequencyHz": number;
+    "cents": number;
+    "confidence": number;
+    "stability": number;
+    "timestamp": string;
+    "scaleActive": boolean;
+    "inSelectedScale": boolean;
+    "degree": string;
+    "isRoot": boolean;
+    "candidateLocations": FretLocationDTO[] | null;
 }
 
 /**
@@ -368,6 +438,15 @@ export interface SessionSummaryDTO {
     "totalQuestions": number;
     "correctCount": number;
     "accuracy": number;
+}
+
+/**
+ * StartDetectionRequestDTO carries parameters to start live audio detection.
+ */
+export interface StartDetectionRequestDTO {
+    "deviceId": string;
+    "fallbackDeviceName": string;
+    "context": DetectionContextDTO;
 }
 
 /**

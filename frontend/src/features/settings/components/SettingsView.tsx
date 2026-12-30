@@ -199,6 +199,7 @@ export function SettingsView() {
 
       <AudioSection
         value={current.audio}
+        savedDeviceId={settings.audio.inputDeviceId}
         onChange={(audio) => updateDraft((prev) => ({ ...prev, audio }))}
       />
 

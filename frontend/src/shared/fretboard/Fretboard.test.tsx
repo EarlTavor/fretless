@@ -474,4 +474,67 @@ describe("Fretboard", () => {
     expect(screen.getByTestId("position-bracket-3")).toHaveTextContent("A Shape");
     expect(screen.getByTestId("position-bracket-4")).toHaveTextContent("Pat 4");
   });
+
+  it("renders filled note marker, label, and pulse ring on empty frets without mutating static layers", () => {
+    const selectedLocations = [] as const;
+    const props = baseProps({
+      notes: [],
+      positions: [],
+      selectedLocations,
+      detectedLocations: [] as readonly DetectedFretMarker[],
+    });
+
+    const { rerender, container } = render(<Fretboard {...props} />);
+    const neckNode = container.querySelector('[data-testid="fretboard-neck-layer"]');
+    const posNode = container.querySelector('[data-testid="fretboard-position-layer"]');
+    const notesNode = container.querySelector('[data-testid="fretboard-notes-layer"]');
+
+    const neckSpy = vi.fn();
+    const posSpy = vi.fn();
+    const notesSpy = vi.fn();
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (neckNode?.contains(m.target)) neckSpy();
+        if (posNode?.contains(m.target)) posSpy();
+        if (notesNode?.contains(m.target)) notesSpy();
+      }
+    });
+    observer.observe(container, { subtree: true, childList: true, attributes: true });
+
+    rerender(
+      <Fretboard
+        {...props}
+        detectedLocations={[
+          {
+            stringNumber: 4,
+            fret: 7,
+            noteName: "A",
+            hasUnderlyingNote: false,
+          },
+          {
+            stringNumber: 3,
+            fret: 2,
+            noteName: "A",
+            inScale: false,
+            hasUnderlyingNote: false,
+          },
+        ]}
+      />
+    );
+
+    const chromaticMarker = screen.getByTestId("detected-marker-4-7");
+    expect(chromaticMarker).toHaveTextContent("A");
+    expect(chromaticMarker.querySelector(".fretless-detected-ring")).toBeInTheDocument();
+
+    const outsideMarker = screen.getByTestId("detected-marker-3-2");
+    expect(outsideMarker).toHaveTextContent("A");
+    expect(outsideMarker.querySelector(".fretless-detected-ring")).toHaveAttribute(
+      "stroke-dasharray"
+    );
+
+    expect(neckSpy).not.toHaveBeenCalled();
+    expect(posSpy).not.toHaveBeenCalled();
+    expect(notesSpy).not.toHaveBeenCalled();
+    observer.disconnect();
+  });
 });

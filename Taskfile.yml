@@ -17,13 +17,13 @@ includes:
 
 tasks:
   build:
-    summary: Builds the application (pure-Go CGO_ENABLED=0)
+    summary: Builds the application (CGO_ENABLED=1 for native malgo audio)
     env:
-      CGO_ENABLED: "0"
+      CGO_ENABLED: "1"
     cmds:
       - task: "{{.GOOS}}:build"
         vars:
-          CGO_ENABLED: "0"
+          CGO_ENABLED: "1"
 
   package:
     summary: Packages a production build of the application
