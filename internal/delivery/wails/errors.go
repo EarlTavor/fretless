@@ -19,6 +19,9 @@ func translateError(err error) error {
 	if errors.Is(err, domain.ErrIncompatibleStrategy) {
 		return errors.New("selected teaching system is incompatible with this scale or tuning")
 	}
+	if errors.Is(err, domain.ErrSessionClosed) {
+		return errors.New("this practice session has already ended")
+	}
 
 	slog.Error("unexpected backend error", "error", err)
 	return errors.New("an unexpected internal error occurred")

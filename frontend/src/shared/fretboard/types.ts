@@ -5,7 +5,13 @@ export type FretboardNoteState =
   | "scale"
   | "selected"
   | "detected"
-  | "muted";
+  | "muted"
+  | "target"
+  | "correct"
+  | "missed"
+  | "incorrect";
+
+export type FretboardConnectionRole = "primary" | "adjacent" | "shared";
 
 export interface FretLocationView {
   stringNumber: number;
@@ -13,6 +19,11 @@ export interface FretLocationView {
 }
 
 export interface FretRangeView {
+  min: number;
+  max: number;
+}
+
+export interface StringRangeView {
   min: number;
   max: number;
 }
@@ -41,6 +52,7 @@ export interface FretboardNoteView {
   isRoot: boolean;
   state: FretboardNoteState;
   positionId: number;
+  connectionRole?: FretboardConnectionRole;
 }
 
 export interface DetectedFretMarker {
@@ -65,6 +77,10 @@ export interface FretboardProps {
   zoomLevel: number;
   selectedLocations: readonly FretLocationView[];
   detectedLocations?: readonly DetectedFretMarker[];
+  interactiveGrid?: boolean;
+  activeFretRange?: FretRangeView;
+  activeStringRange?: StringRangeView;
+  suppressAnswerHints?: boolean;
   onNoteClick?: (loc: FretLocationView) => void;
   onClearSelection?: () => void;
   onPositionSelect?: (index: number) => void;

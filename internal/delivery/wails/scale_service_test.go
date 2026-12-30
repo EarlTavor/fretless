@@ -14,7 +14,10 @@ import (
 	domainsettings "fretless/internal/domain/settings"
 )
 
-const testWailsScaleMinorPent = "minor_pentatonic"
+const (
+	testWailsScaleMinorPent = "minor_pentatonic"
+	testWailsSystemPent5    = "pentatonic_5pos"
+)
 
 type stubScaleSettingsReader struct {
 	settings domainsettings.AppSettings
@@ -96,7 +99,7 @@ func TestScaleService_ListTeachingSystemsAndProjection(t *testing.T) {
 	if err != nil {
 		t.Fatalf("GetFretboardProjection: %v", err)
 	}
-	if proj.TeachingSystemID != "pentatonic_5pos" || !proj.PositionsAvailable {
+	if proj.TeachingSystemID != testWailsSystemPent5 || !proj.PositionsAvailable {
 		t.Errorf("unexpected teaching system state: %+v", proj)
 	}
 

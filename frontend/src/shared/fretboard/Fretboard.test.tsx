@@ -320,4 +320,133 @@ describe("Fretboard", () => {
     expect(notesSpy).not.toHaveBeenCalled();
     observer.disconnect();
   });
+
+  it("supports interactiveGrid clicks and keyboard on empty fret intersections", () => {
+    const onNoteClick = vi.fn();
+    const onClearSelection = vi.fn();
+
+    render(
+      <Fretboard
+        {...baseProps({
+          notes: [],
+          positions: [],
+          interactiveGrid: true,
+          activeStringRange: { min: 1, max: 6 },
+          activeFretRange: { min: 0, max: 5 },
+          selectedLocations: [{ stringNumber: 3, fret: 0 }],
+          onNoteClick,
+          onClearSelection,
+        })}
+      />
+    );
+
+    const openG = screen.getByRole("button", { name: "String 3, Fret 0" });
+    expect(openG).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(openG);
+    expect(onNoteClick).toHaveBeenCalledWith({ stringNumber: 3, fret: 0 });
+
+    const target = screen.getByRole("button", { name: "String 4, Fret 2" });
+    fireEvent.keyDown(target, { key: "Enter" });
+    expect(onNoteClick).toHaveBeenCalledWith({ stringNumber: 4, fret: 2 });
+
+    fireEvent.keyDown(target, { key: " " });
+    expect(onNoteClick).toHaveBeenCalledTimes(3);
+
+    fireEvent.keyDown(target, { key: "Escape" });
+    expect(onClearSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it("suppresses tooltips and note names in aria-label when suppressAnswerHints is true", () => {
+    render(
+      <Fretboard
+        {...baseProps({
+          labelMode: "hidden",
+          suppressAnswerHints: true,
+          notes: [
+            {
+              ...NOTES[0]!,
+              state: "target",
+            },
+          ],
+        })}
+      />
+    );
+
+    const target = screen.getByRole("button", { name: "String 6, Fret 5, target" });
+    expect(target).toHaveTextContent("?");
+    expect(target.getAttribute("aria-label")).not.toMatch(/A2|degree/i);
+
+    fireEvent.focus(target);
+    fireEvent.mouseEnter(target);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+  });
+
+  it("renders trainer feedback states and connection roles with non-color cues", () => {
+    render(
+      <Fretboard
+        {...baseProps({
+          labelMode: "hidden",
+          notes: [
+            { ...NOTES[0]!, stringNumber: 6, fret: 5, state: "correct" },
+            { ...NOTES[1]!, stringNumber: 3, fret: 0, state: "missed" },
+            { ...NOTES[2]!, stringNumber: 4, fret: 7, state: "incorrect" },
+            {
+              ...NOTES[3]!,
+              stringNumber: 2,
+              fret: 8,
+              state: "scale",
+              connectionRole: "shared",
+            },
+          ],
+        })}
+      />
+    );
+
+    expect(screen.getByTestId("note-6-5")).toHaveTextContent("✓");
+    expect(screen.getByTestId("note-3-0")).toHaveTextContent("!");
+    expect(screen.getByTestId("note-4-7")).toHaveTextContent("×");
+    const shared = screen.getByTestId("note-2-8");
+    expect(shared).toHaveAttribute("data-connection-role", "shared");
+    expect(shared.getAttribute("aria-label")).toMatch(/shared/i);
+  });
+
+  it("isolates interactive grid layer from detectedLocations updates", () => {
+    const onNoteClick = vi.fn();
+    const selectedLocations = [] as const;
+    const props = baseProps({
+      notes: [],
+      positions: [],
+      interactiveGrid: true,
+      activeStringRange: { min: 1, max: 6 },
+      activeFretRange: { min: 0, max: 5 },
+      selectedLocations,
+      onNoteClick,
+      detectedLocations: [] as readonly DetectedFretMarker[],
+    });
+
+    const { rerender, container } = render(<Fretboard {...props} />);
+    const gridNode = container.querySelector(
+      '[data-testid="fretboard-interactive-grid-layer"]'
+    );
+    expect(gridNode).toBeInTheDocument();
+
+    const gridSpy = vi.fn();
+    const observer = new MutationObserver((mutations) => {
+      for (const m of mutations) {
+        if (gridNode?.contains(m.target)) gridSpy();
+      }
+    });
+    observer.observe(container, { subtree: true, childList: true, attributes: true });
+
+    rerender(
+      <Fretboard
+        {...props}
+        detectedLocations={[{ stringNumber: 4, fret: 2, inScale: true }]}
+      />
+    );
+
+    expect(screen.getByTestId("detected-marker-4-2")).toBeInTheDocument();
+    expect(gridSpy).not.toHaveBeenCalled();
+    observer.disconnect();
+  });
 });

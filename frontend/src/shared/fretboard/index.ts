@@ -11,6 +11,7 @@ export type {
   DetectedFretMarker,
   FretLocationView,
   FretRangeView,
+  FretboardConnectionRole,
   FretboardLabelMode,
   FretboardNoteState,
   FretboardNoteView,
@@ -18,4 +19,5 @@ export type {
   FretboardProps,
   FretboardStringView,
   FretboardViewMode,
+  StringRangeView,
 } from "./types";

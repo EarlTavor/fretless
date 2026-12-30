@@ -95,6 +95,16 @@ interface ScaleSelectionState {
   toggleSelectedLocation: (loc: FretLocationView) => void;
   clearSelectedLocation: () => void;
   syncWithSettings: (settings: AppSettingsDTO) => Promise<void>;
+  applySelection: (
+    target: {
+      scaleId: string;
+      rootKey: string;
+      teachingSystemId?: string;
+      viewMode?: FretboardViewMode;
+      positionIndex?: number;
+    },
+    settings?: AppSettingsDTO | null
+  ) => Promise<void>;
   retry: () => Promise<void>;
 }
 
@@ -520,6 +530,61 @@ export const useScaleSelectionStore = create<ScaleSelectionState>(
             seedStudyKey: state.lastRecordedStudyKey === null,
           });
         }
+      },
+
+      applySelection: async (target, settings) => {
+        const state = get();
+        const updates: Partial<ScaleSelectionState> = {
+          scaleId: target.scaleId,
+          rootKey: target.rootKey,
+          teachingSystemId: target.teachingSystemId ?? "",
+          selectedPosition: target.positionIndex ?? 1,
+          selectedLocation: null,
+        };
+        if (target.viewMode) {
+          updates.viewMode = target.viewMode;
+        }
+        if (settings && !state.hydratedDefaults) {
+          updates.labelMode = normalizeLabelMode(
+            settings.fretboard.defaultLabelMode
+          );
+          if (!target.viewMode) {
+            updates.viewMode = normalizeViewMode(
+              settings.fretboard.defaultViewMode
+            );
+          }
+          updates.hydratedDefaults = true;
+          updates.lastSyncedSettingsSignature = settingsSignature(settings);
+        }
+        set(updates);
+
+        if (get().scales.length === 0 || get().rootKeys.length === 0) {
+          try {
+            const [scales, rootKeys] = await Promise.all([
+              ScaleService.ListScales(),
+              ScaleService.ListRootKeys(),
+            ]);
+            set({
+              scales: scales ?? [],
+              rootKeys: rootKeys ?? [],
+            });
+          } catch (error) {
+            set({
+              status: "error",
+              errorMessage: extractErrorMessage(
+                error,
+                "Unable to load scale catalog."
+              ),
+            });
+            return;
+          }
+        }
+
+        await loadProjection({
+          refreshSystems: true,
+          recordStudy: false,
+          seedStudyKey: true,
+        });
       },
 
       retry: async () => {

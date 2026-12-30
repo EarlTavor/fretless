@@ -3,6 +3,7 @@ package sqlite
 import (
 	"context"
 	"fmt"
+	"fretless/internal/domain/practice"
 	"time"
 
 	scaleapp "fretless/internal/application/scale"
@@ -88,4 +89,24 @@ func (r *HistoryRepo) ListRecent(ctx context.Context, limit int) ([]scaleapp.Stu
 	}
 
 	return records, nil
+}
+
+// ListRecentStudies returns recent scale studies as practice.StudyRecord values for dashboard reads.
+func (r *HistoryRepo) ListRecentStudies(ctx context.Context, limit int) ([]practice.StudyRecord, error) {
+	items, err := r.ListRecent(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+
+	out := make([]practice.StudyRecord, len(items))
+	for i, item := range items {
+		out[i] = practice.StudyRecord{
+			ScaleID:          item.ScaleID,
+			RootKey:          item.RootKey,
+			TeachingSystemID: item.TeachingSystemID,
+			LastStudiedAt:    item.LastStudiedAt,
+		}
+	}
+
+	return out, nil
 }

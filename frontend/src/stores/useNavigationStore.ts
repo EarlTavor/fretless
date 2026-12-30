@@ -47,17 +47,54 @@ export const NAV_MODULES: readonly NavModule[] = [
   },
 ];
 
+export type ResumePayload =
+  | {
+      kind: "scale";
+      scaleId: string;
+      rootKey: string;
+      teachingSystemId?: string;
+      viewMode?: "position" | "full";
+      positionIndex?: number;
+    }
+  | {
+      kind: "pattern-trainer";
+      scaleId: string;
+      rootKey: string;
+      teachingSystemId?: string;
+      positionIndex?: number;
+    }
+  | {
+      kind: "fretboard-trainer";
+      category?: "note_id" | "find_note" | "scale_id" | "degree_id";
+      difficulty?: "beginner" | "intermediate" | "advanced";
+      scaleId?: string;
+      rootKey?: string;
+    };
+
 interface NavigationState {
   activeModule: ModuleId;
   isSidebarCollapsed: boolean;
+  resumePayload: ResumePayload | null;
   setActiveModule: (moduleId: ModuleId) => void;
+  navigateWithResume: (moduleId: ModuleId, payload: ResumePayload) => void;
+  consumeResumePayload: () => ResumePayload | null;
   toggleSidebar: () => void;
 }
 
-export const useNavigationStore = create<NavigationState>((set) => ({
+export const useNavigationStore = create<NavigationState>((set, get) => ({
   activeModule: "scale-explorer",
   isSidebarCollapsed: false,
+  resumePayload: null,
   setActiveModule: (activeModule) => set({ activeModule }),
+  navigateWithResume: (activeModule, resumePayload) =>
+    set({ activeModule, resumePayload }),
+  consumeResumePayload: () => {
+    const current = get().resumePayload;
+    if (current !== null) {
+      set({ resumePayload: null });
+    }
+    return current;
+  },
   toggleSidebar: () =>
     set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
 }));

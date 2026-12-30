@@ -188,3 +188,59 @@ func TestInlayFretsAndValidation(t *testing.T) {
 		t.Errorf("unexpected error for valid config: %v", err)
 	}
 }
+
+func TestRangeValidation(t *testing.T) {
+	t.Parallel()
+
+	fretCases := []struct {
+		name      string
+		rng       music.FretRange
+		fretCount int
+		wantErr   bool
+	}{
+		{name: "valid full neck", rng: music.FretRange{Min: 0, Max: 22}, fretCount: 22, wantErr: false},
+		{name: "valid single fret", rng: music.FretRange{Min: 5, Max: 5}, fretCount: 22, wantErr: false},
+		{name: "negative min", rng: music.FretRange{Min: -1, Max: 5}, fretCount: 22, wantErr: true},
+		{name: "min greater than max", rng: music.FretRange{Min: 8, Max: 5}, fretCount: 22, wantErr: true},
+		{name: "max exceeds fretCount", rng: music.FretRange{Min: 0, Max: 25}, fretCount: 22, wantErr: true},
+		{name: "negative fretCount", rng: music.FretRange{Min: 0, Max: 0}, fretCount: -1, wantErr: true},
+	}
+	for _, tc := range fretCases {
+		t.Run("fret/"+tc.name, func(t *testing.T) {
+			t.Parallel()
+			err := tc.rng.Validate(tc.fretCount)
+			if tc.wantErr && !errors.Is(err, domain.ErrInvalidInput) {
+				t.Errorf("FretRange(%+v).Validate(%d) = %v, want ErrInvalidInput", tc.rng, tc.fretCount, err)
+			}
+			if !tc.wantErr && err != nil {
+				t.Errorf("FretRange(%+v).Validate(%d) = %v, want nil", tc.rng, tc.fretCount, err)
+			}
+		})
+	}
+
+	stringCases := []struct {
+		name        string
+		rng         music.StringRange
+		stringCount int
+		wantErr     bool
+	}{
+		{name: "valid all strings", rng: music.StringRange{Min: 1, Max: 6}, stringCount: 6, wantErr: false},
+		{name: "valid single string", rng: music.StringRange{Min: 3, Max: 3}, stringCount: 6, wantErr: false},
+		{name: "min below 1", rng: music.StringRange{Min: 0, Max: 4}, stringCount: 6, wantErr: true},
+		{name: "min greater than max", rng: music.StringRange{Min: 5, Max: 3}, stringCount: 6, wantErr: true},
+		{name: "max exceeds stringCount", rng: music.StringRange{Min: 1, Max: 7}, stringCount: 6, wantErr: true},
+		{name: "zero stringCount", rng: music.StringRange{Min: 1, Max: 1}, stringCount: 0, wantErr: true},
+	}
+	for _, tc := range stringCases {
+		t.Run("string/"+tc.name, func(t *testing.T) {
+			t.Parallel()
+			err := tc.rng.Validate(tc.stringCount)
+			if tc.wantErr && !errors.Is(err, domain.ErrInvalidInput) {
+				t.Errorf("StringRange(%+v).Validate(%d) = %v, want ErrInvalidInput", tc.rng, tc.stringCount, err)
+			}
+			if !tc.wantErr && err != nil {
+				t.Errorf("StringRange(%+v).Validate(%d) = %v, want nil", tc.rng, tc.stringCount, err)
+			}
+		})
+	}
+}

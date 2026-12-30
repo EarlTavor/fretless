@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from "react";
 import { FretboardDetectedLayer } from "./FretboardDetectedLayer";
+import { FretboardInteractiveGridLayer } from "./FretboardInteractiveGridLayer";
 import { FretboardNeckLayer } from "./FretboardNeckLayer";
 import { FretboardNotesLayer } from "./FretboardNotesLayer";
 import { FretboardPositionLayer } from "./FretboardPositionLayer";
@@ -29,6 +30,10 @@ export function Fretboard({
   zoomLevel,
   selectedLocations,
   detectedLocations,
+  interactiveGrid = false,
+  activeFretRange,
+  activeStringRange,
+  suppressAnswerHints = false,
   onNoteClick,
   onClearSelection,
   onPositionSelect,
@@ -79,15 +84,23 @@ export function Fretboard({
     return set;
   }, [selectedLocations]);
 
+  const occupiedKeySet = useMemo(() => {
+    const set = new Set<string>();
+    for (const n of notes) {
+      set.add(`${n.stringNumber}:${n.fret}`);
+    }
+    return set;
+  }, [notes]);
+
   const handleNoteHover = useCallback(
     (note: FretboardNoteView | null, x: number, y: number) => {
-      if (!note) {
+      if (!note || suppressAnswerHints) {
         setTooltip(null);
         return;
       }
       setTooltip({ note, x, y });
     },
-    []
+    [suppressAnswerHints]
   );
 
   return (
@@ -113,6 +126,9 @@ export function Fretboard({
             layout={layout}
             stringCount={strings.length}
             inlayFrets={inlayFrets}
+            activeFretRange={activeFretRange}
+            activeStringRange={activeStringRange}
+            stringRowByNumber={stringRowByNumber}
           />
           <FretboardPositionLayer
             layout={layout}
@@ -121,6 +137,18 @@ export function Fretboard({
             visible={showBrackets}
             onPositionSelect={onPositionSelect}
           />
+          <FretboardInteractiveGridLayer
+            layout={layout}
+            strings={strings}
+            stringRowByNumber={stringRowByNumber}
+            activeFretRange={activeFretRange}
+            activeStringRange={activeStringRange}
+            selectedKeySet={selectedKeySet}
+            occupiedKeySet={occupiedKeySet}
+            visible={interactiveGrid}
+            onNoteClick={onNoteClick}
+            onClearSelection={onClearSelection}
+          />
           <FretboardNotesLayer
             layout={layout}
             notes={notes}
@@ -128,6 +156,7 @@ export function Fretboard({
             labelMode={labelMode}
             emphasizeRoots={emphasizeRoots}
             selectedKeySet={selectedKeySet}
+            suppressAnswerHints={suppressAnswerHints}
             onNoteClick={onNoteClick}
             onClearSelection={onClearSelection}
             onNoteHover={handleNoteHover}
@@ -139,7 +168,7 @@ export function Fretboard({
           />
         </svg>
 
-        {tooltip ? (
+        {tooltip && !suppressAnswerHints ? (
           <div
             role="tooltip"
             className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-md border border-border bg-elevated px-2.5 py-1.5 text-xs text-text-primary shadow-md"

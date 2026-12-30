@@ -10,6 +10,7 @@ import (
 
 const (
 	testHistoryScaleMinorPent = "minor_pentatonic"
+	testHistoryScaleMajor     = "major_scale"
 	testHistorySystemPent5    = "pentatonic_5pos"
 )
 
@@ -93,7 +94,7 @@ func TestHistoryRepo_ListRecentOrderingAndLimitClamp(t *testing.T) {
 
 	seed := []scaleapp.StudyRecord{
 		{ScaleID: testHistoryScaleMinorPent, RootKey: "A", TeachingSystemID: testHistorySystemPent5, LastStudiedAt: base},
-		{ScaleID: "major_scale", RootKey: "C", TeachingSystemID: "3nps", LastStudiedAt: base.Add(1 * time.Minute)},
+		{ScaleID: testHistoryScaleMajor, RootKey: "C", TeachingSystemID: "3nps", LastStudiedAt: base.Add(1 * time.Minute)},
 		{ScaleID: "natural_minor", RootKey: "E", TeachingSystemID: "caged", LastStudiedAt: base.Add(2 * time.Minute)},
 	}
 	for _, rec := range seed {
@@ -109,7 +110,7 @@ func TestHistoryRepo_ListRecentOrderingAndLimitClamp(t *testing.T) {
 	if len(top2) != 2 {
 		t.Fatalf("len(top2) = %d, want 2", len(top2))
 	}
-	if top2[0].ScaleID != "natural_minor" || top2[1].ScaleID != "major_scale" {
+	if top2[0].ScaleID != "natural_minor" || top2[1].ScaleID != testHistoryScaleMajor {
 		t.Errorf("unexpected order: %+v", top2)
 	}
 
@@ -119,5 +120,44 @@ func TestHistoryRepo_ListRecentOrderingAndLimitClamp(t *testing.T) {
 	}
 	if len(clamped) != 3 {
 		t.Errorf("len(clamped) = %d, want 3", len(clamped))
+	}
+}
+
+func TestHistoryRepo_ListRecentStudies(t *testing.T) {
+	t.Parallel()
+
+	db, _ := openTestDB(t)
+	defer func() { _ = db.Close() }()
+
+	repo := sqlite.NewHistoryRepo(db)
+	t1 := time.Date(2026, 12, 30, 9, 0, 0, 0, time.UTC)
+	t2 := time.Date(2026, 12, 30, 10, 0, 0, 0, time.UTC)
+
+	if err := repo.RecordStudy(t.Context(), scaleapp.StudyRecord{
+		ScaleID:          testHistoryScaleMinorPent,
+		RootKey:          "A",
+		TeachingSystemID: testHistorySystemPent5,
+		LastStudiedAt:    t1,
+	}); err != nil {
+		t.Fatalf("RecordStudy 1: %v", err)
+	}
+	if err := repo.RecordStudy(t.Context(), scaleapp.StudyRecord{
+		ScaleID:          testHistoryScaleMajor,
+		RootKey:          "C",
+		TeachingSystemID: "caged",
+		LastStudiedAt:    t2,
+	}); err != nil {
+		t.Fatalf("RecordStudy 2: %v", err)
+	}
+
+	got, err := repo.ListRecentStudies(t.Context(), 5)
+	if err != nil {
+		t.Fatalf("ListRecentStudies: %v", err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("len(got) = %d, want 2", len(got))
+	}
+	if got[0].ScaleID != testHistoryScaleMajor || got[1].ScaleID != testHistoryScaleMinorPent {
+		t.Errorf("unexpected order: %+v", got)
 	}
 }

@@ -1,16 +1,23 @@
 import { memo } from "react";
-import type { FretboardLayout } from "./geometry";
+import { type FretboardLayout, fretRangeBounds } from "./geometry";
+import type { FretRangeView, StringRangeView } from "./types";
 
 interface FretboardNeckLayerProps {
   layout: FretboardLayout;
   stringCount: number;
   inlayFrets: readonly number[];
+  activeFretRange?: FretRangeView;
+  activeStringRange?: StringRangeView;
+  stringRowByNumber?: ReadonlyMap<number, number>;
 }
 
 export const FretboardNeckLayer = memo(function FretboardNeckLayer({
   layout,
   stringCount,
   inlayFrets,
+  activeFretRange,
+  activeStringRange,
+  stringRowByNumber,
 }: FretboardNeckLayerProps) {
   const neckHeight = layout.neckBottomY - layout.neckTopY;
   const midY = (layout.neckTopY + layout.neckBottomY) / 2;
@@ -150,6 +157,59 @@ export const FretboardNeckLayer = memo(function FretboardNeckLayer({
           </text>
         );
       })}
+
+      {/* Optional active drill range frame */}
+      {activeFretRange && activeStringRange && stringRowByNumber ? (() => {
+        const { startX, endX } = fretRangeBounds(activeFretRange, layout);
+        const rows: number[] = [];
+        for (let s = activeStringRange.min; s <= activeStringRange.max; s++) {
+          const r = stringRowByNumber.get(s);
+          if (r !== undefined) rows.push(r);
+        }
+        if (rows.length === 0) return null;
+        const minRow = Math.min(...rows);
+        const maxRow = Math.max(...rows);
+        const topY = Math.max(layout.neckTopY, layout.stringY(minRow) - layout.stringSpacing / 2);
+        const bottomY = Math.min(layout.neckBottomY, layout.stringY(maxRow) + layout.stringSpacing / 2);
+
+        return (
+          <g data-testid="active-range-frame" pointerEvents="none">
+            {startX > nutLeft ? (
+              <rect
+                x={layout.fretX(0)}
+                y={layout.neckTopY}
+                width={Math.max(0, startX - layout.fretX(0))}
+                height={neckHeight}
+                fill="var(--color-bg)"
+                opacity={0.42}
+              />
+            ) : null}
+            {endX < layout.fretX(layout.fretCount) ? (
+              <rect
+                x={endX}
+                y={layout.neckTopY}
+                width={Math.max(0, layout.fretX(layout.fretCount) - endX)}
+                height={neckHeight}
+                fill="var(--color-bg)"
+                opacity={0.42}
+              />
+            ) : null}
+            <rect
+              x={startX}
+              y={topY}
+              width={Math.max(6, endX - startX)}
+              height={Math.max(12, bottomY - topY)}
+              rx={4}
+              fill="var(--color-brand-teal)"
+              fillOpacity={0.12}
+              stroke="var(--color-brand-orange)"
+              strokeWidth={1.25}
+              strokeDasharray="4 3"
+              opacity={0.85}
+            />
+          </g>
+        );
+      })() : null}
     </g>
   );
 });

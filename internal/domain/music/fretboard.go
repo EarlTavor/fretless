@@ -44,6 +44,30 @@ type StringRange struct {
 	Max int
 }
 
+// Validate checks that the fret range satisfies 0 <= Min <= Max <= fretCount.
+func (r FretRange) Validate(fretCount int) error {
+	if fretCount < 0 {
+		return fmt.Errorf("%w: fret count %d must be >= 0", domain.ErrInvalidInput, fretCount)
+	}
+	if r.Min < 0 || r.Max > fretCount || r.Min > r.Max {
+		return fmt.Errorf("%w: fret range [%d, %d] invalid for %d frets", domain.ErrInvalidInput, r.Min, r.Max, fretCount)
+	}
+
+	return nil
+}
+
+// Validate checks that the string range satisfies 1 <= Min <= Max <= stringCount.
+func (r StringRange) Validate(stringCount int) error {
+	if stringCount < 1 {
+		return fmt.Errorf("%w: string count %d must be >= 1", domain.ErrInvalidInput, stringCount)
+	}
+	if r.Min < 1 || r.Max > stringCount || r.Min > r.Max {
+		return fmt.Errorf("%w: string range [%d, %d] invalid for %d strings", domain.ErrInvalidInput, r.Min, r.Max, stringCount)
+	}
+
+	return nil
+}
+
 func cloneTuning(t Tuning) Tuning {
 	t.Strings = slices.Clone(t.Strings)
 	return t

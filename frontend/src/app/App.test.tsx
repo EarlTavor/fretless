@@ -17,6 +17,9 @@ const mockListRootKeys = vi.fn();
 const mockListTeachingSystems = vi.fn();
 const mockGetFretboardProjection = vi.fn();
 const mockRecordScaleStudy = vi.fn();
+const mockGetSummary = vi.fn();
+const mockGetPatternView = vi.fn();
+const mockGetPositionConnection = vi.fn();
 const mockEventsOn = vi.fn();
 const mockUnsubscribe = vi.fn();
 
@@ -42,6 +45,18 @@ vi.mock("@bindings/fretless/internal/delivery/wails", () => ({
     ListTeachingSystems: (scaleId: string) => mockListTeachingSystems(scaleId),
     GetFretboardProjection: (req: unknown) => mockGetFretboardProjection(req),
     RecordScaleStudy: (req: unknown) => mockRecordScaleStudy(req),
+  },
+  DashboardService: {
+    GetSummary: () => mockGetSummary(),
+  },
+  PracticeService: {
+    GetPatternView: (req: unknown) => mockGetPatternView(req),
+    GetPositionConnection: (req: unknown) => mockGetPositionConnection(req),
+    StartPatternSession: vi.fn(),
+    StartFretboardExercise: vi.fn(),
+    SubmitExerciseAnswer: vi.fn(),
+    CompleteSession: vi.fn(),
+    AbandonSession: vi.fn(),
   },
 }));
 
@@ -134,6 +149,9 @@ describe("App shell", () => {
     mockListTeachingSystems.mockReset();
     mockGetFretboardProjection.mockReset();
     mockRecordScaleStudy.mockReset();
+    mockGetSummary.mockReset();
+    mockGetPatternView.mockReset();
+    mockGetPositionConnection.mockReset();
     mockEventsOn.mockReset();
     mockUnsubscribe.mockReset();
     mockEventsOn.mockReturnValue(mockUnsubscribe);
@@ -162,11 +180,30 @@ describe("App shell", () => {
     ]);
     mockGetFretboardProjection.mockResolvedValue(sampleProjection);
     mockRecordScaleStudy.mockResolvedValue(undefined);
+    mockGetSummary.mockResolvedValue({
+      totalPracticeDurationSec: 0,
+      totalCompletedSessions: 0,
+      totalQuestionsAnswered: 0,
+      totalCorrectAnswers: 0,
+      overallAccuracy: 0,
+      categoryAccuracies: [],
+      recentScales: [],
+      recentSessions: [],
+      quickResumeTarget: null,
+    });
+    mockGetPatternView.mockResolvedValue({
+      positionsAvailable: true,
+      positionsUnavailableReason: "",
+      stage: 1,
+      suppressAnswerHints: false,
+      projection: sampleProjection,
+    });
     document.documentElement.style.fontSize = "";
 
     useNavigationStore.setState({
       activeModule: "scale-explorer",
       isSidebarCollapsed: false,
+      resumePayload: null,
     });
     useSystemStore.setState({
       appInfo: null,
@@ -264,7 +301,7 @@ describe("App shell", () => {
     );
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    await user.click(screen.getByRole("button", { name: "Audio Detection" }));
 
     expect(screen.getByRole("status")).toHaveTextContent("Connecting...");
     expect(
@@ -287,7 +324,7 @@ describe("App shell", () => {
       .mockResolvedValueOnce(sampleInfo);
 
     render(<App />);
-    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    await user.click(screen.getByRole("button", { name: "Audio Detection" }));
 
     expect(await screen.findByText("Bridge offline")).toBeInTheDocument();
     expect(screen.getByText(/backend error/i)).toBeInTheDocument();
@@ -296,6 +333,19 @@ describe("App shell", () => {
 
     expect(await screen.findByText("go1.27.5")).toBeInTheDocument();
     expect(mockGetAppInfo).toHaveBeenCalledTimes(2);
+  });
+
+  it("routes Pattern Trainer and Fretboard Trainer modules to real views", async () => {
+    const user = userEvent.setup();
+    mockGetAppInfo.mockResolvedValue(sampleInfo);
+
+    render(<App />);
+
+    await user.click(screen.getByRole("button", { name: "Pattern Trainer" }));
+    expect(await screen.findByRole("radio", { name: "Learning" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Fretboard Trainer" }));
+    expect(await screen.findByRole("heading", { level: 2, name: /Configure Fretboard Exercise/i })).toBeInTheDocument();
   });
 
   it("routes Settings module to SettingsView and applies live settings:updated uiScale", async () => {

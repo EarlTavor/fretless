@@ -3,6 +3,7 @@ import {
   Fretboard,
   FretboardControls,
 } from "@shared/fretboard";
+import { useNavigationStore } from "@stores/useNavigationStore";
 import { useScaleSelectionStore } from "@stores/useScaleSelectionStore";
 import { useSettingsStore } from "@stores/useSettingsStore";
 import { KeySelector } from "./KeySelector";
@@ -35,6 +36,7 @@ export function ScaleExplorerView() {
   const errorMessage = useScaleSelectionStore((s) => s.errorMessage);
 
   const initialize = useScaleSelectionStore((s) => s.initialize);
+  const applySelection = useScaleSelectionStore((s) => s.applySelection);
   const syncWithSettings = useScaleSelectionStore((s) => s.syncWithSettings);
   const setScale = useScaleSelectionStore((s) => s.setScale);
   const setRootKey = useScaleSelectionStore((s) => s.setRootKey);
@@ -62,11 +64,29 @@ export function ScaleExplorerView() {
   );
   const retry = useScaleSelectionStore((s) => s.retry);
 
+  const consumeResumePayload = useNavigationStore(
+    (s) => s.consumeResumePayload
+  );
+
   useEffect(() => {
+    const pending = consumeResumePayload();
+    if (pending && pending.kind === "scale") {
+      void applySelection(
+        {
+          scaleId: pending.scaleId,
+          rootKey: pending.rootKey,
+          teachingSystemId: pending.teachingSystemId,
+          viewMode: pending.viewMode,
+          positionIndex: pending.positionIndex,
+        },
+        settings
+      );
+      return;
+    }
     if (status === "idle") {
       void initialize(settings);
     }
-  }, [status, initialize, settings]);
+  }, [status, initialize, applySelection, consumeResumePayload, settings]);
 
   useEffect(() => {
     if (settings) {

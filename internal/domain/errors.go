@@ -12,4 +12,6 @@ var (
 	ErrIncompatibleStrategy = errors.New("incompatible position strategy")
 	// ErrAudioUnavailable indicates native audio capture hardware is unavailable.
 	ErrAudioUnavailable = errors.New("audio unavailable")
+	// ErrSessionClosed indicates a practice session has already been completed or abandoned.
+	ErrSessionClosed = errors.New("practice session is already closed")
 )

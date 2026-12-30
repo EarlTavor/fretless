@@ -306,4 +306,27 @@ describe("useScaleSelectionStore", () => {
     await useScaleSelectionStore.getState().setViewMode("position");
     expect(useScaleSelectionStore.getState().viewMode).toBe("full");
   });
+
+  it("applies external resume selection cleanly even from idle state", async () => {
+    await useScaleSelectionStore.getState().applySelection(
+      {
+        scaleId: "major_scale",
+        rootKey: "C",
+        teachingSystemId: "3nps",
+        viewMode: "full",
+        positionIndex: 2,
+      },
+      makeSettings()
+    );
+
+    const state = useScaleSelectionStore.getState();
+    expect(state.status).toBe("ready");
+    expect(state.scaleId).toBe("major_scale");
+    expect(state.rootKey).toBe("C");
+    expect(state.teachingSystemId).toBe("3nps");
+    expect(state.viewMode).toBe("full");
+    expect(state.selectedPosition).toBe(2);
+    expect(state.selectedLocation).toBeNull();
+    expect(mockRecordScaleStudy).not.toHaveBeenCalled();
+  });
 });
