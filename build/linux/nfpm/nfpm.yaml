@@ -3,7 +3,7 @@
 #
 # The lines below are called `modelines`. See `:help modeline`
 
-name: "fretless.exe"
+name: "fretless"
 arch: ${GOARCH}
 platform: "linux"
 version: "0.1.0"
@@ -12,31 +12,31 @@ priority: "extra"
 maintainer: ${GIT_COMMITTER_NAME} <${GIT_COMMITTER_EMAIL}>
 description: "Guitar scale and fretboard learning desktop application"
 vendor: "Fretless"
-homepage: "https://wails.io"
+homepage: "https://github.com/EarlTavor/fretless"
 license: "MIT"
 release: "1"
 
 contents:
-  - src: "./bin/fretless.exe"
-    dst: "/usr/local/bin/fretless.exe"
+  - src: "./bin/fretless"
+    dst: "/usr/local/bin/fretless"
 
   - src: "./build/linux/icons/16x16.png"
-    dst: "/usr/share/icons/hicolor/16x16/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/16x16/apps/fretless.png"
   - src: "./build/linux/icons/32x32.png"
-    dst: "/usr/share/icons/hicolor/32x32/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/32x32/apps/fretless.png"
   - src: "./build/linux/icons/48x48.png"
-    dst: "/usr/share/icons/hicolor/48x48/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/48x48/apps/fretless.png"
   - src: "./build/linux/icons/64x64.png"
-    dst: "/usr/share/icons/hicolor/64x64/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/64x64/apps/fretless.png"
   - src: "./build/linux/icons/128x128.png"
-    dst: "/usr/share/icons/hicolor/128x128/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/128x128/apps/fretless.png"
   - src: "./build/linux/icons/256x256.png"
-    dst: "/usr/share/icons/hicolor/256x256/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/256x256/apps/fretless.png"
   - src: "./build/linux/icons/512x512.png"
-    dst: "/usr/share/icons/hicolor/512x512/apps/fretless.exe.png"
+    dst: "/usr/share/icons/hicolor/512x512/apps/fretless.png"
 
-  - src: "./build/linux/fretless.exe.desktop"
-    dst: "/usr/share/applications/fretless.exe.desktop"
+  - src: "./build/linux/fretless.desktop"
+    dst: "/usr/share/applications/fretless.desktop"
 
 # Default dependencies for the GTK4 + WebKitGTK 6.0 stack (Ubuntu 24.04+ / Debian 13+)
 depends:

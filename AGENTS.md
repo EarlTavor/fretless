@@ -3,7 +3,7 @@
 **Fretless** is a desktop-first, local-only, dark-mode-only guitar scale and fretboard learning desktop application.
 
 - **Target Stack:** Wails v3 (`v3.2.0` / `v3.0.0+`) · Go (`1.27+`) · React + TypeScript (Strict) · Zustand · Tailwind CSS · SQLite (`modernc.org/sqlite`) · Native Audio (`malgo`)
-- **Repository Status:** Pre-scaffold (Phase 0 starts from [docs/architecture.md](./docs/architecture.md) §10).
+- **Repository Status:** v0.1.0 pre-release (all core modules implemented).
 
 ## Reference Docs
 

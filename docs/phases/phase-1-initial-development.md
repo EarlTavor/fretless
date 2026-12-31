@@ -214,8 +214,8 @@ The following audit was executed directly against the host environment on **2026
 | :--- | :---: | :--- |
 | **OS & Architecture** | Confirmed | `Microsoft Windows NT 10.0.26300.0`; `wails3 doctor`: `Windows 11 Home Single Language`, `26H2 (Build: 26300)`, `windows/amd64` |
 | **Shell** | Confirmed | Windows PowerShell `5.1.26100.10248` (`pwsh` not found; `wsl.exe` present at `C:\WINDOWS\system32\wsl.exe`) |
-| **Go** | Confirmed | `go version go1.27.5 windows/amd64`; `GOROOT=C:\Program Files\Go`, `GOPATH=C:\Users\ikken\go`, `GOMODCACHE=C:\Users\ikken\go\pkg\mod`, `CGO_ENABLED=0`, `GOOS=windows`, `GOARCH=amd64`, `CC=gcc`, `CXX=g++` |
-| **Wails v3 CLI** | Confirmed | `wails3 v3.2.0` at `C:\Users\ikken\go\bin\wails3.exe`; `wails` (v2) not found; `wails3 doctor`: **`SUCCESS No issues found — Your system is ready for Wails development!`** |
+| **Go** | Confirmed | `go version go1.27.5 windows/amd64`; `GOROOT=C:\Program Files\Go`, `GOPATH=%USERPROFILE%\go`, `GOMODCACHE=%USERPROFILE%\go\pkg\mod`, `CGO_ENABLED=0`, `GOOS=windows`, `GOARCH=amd64`, `CC=gcc`, `CXX=g++` |
+| **Wails v3 CLI** | Confirmed | `wails3 v3.2.0` at `%USERPROFILE%\go\bin\wails3.exe`; `wails` (v2) not found; `wails3 doctor`: **`SUCCESS No issues found — Your system is ready for Wails development!`** |
 | **Wails v3 Templates** | Confirmed | `wails3 init -l -json` lists: `react` (`"React + TypeScript + Vite"`), `react-js`, `svelte`, `svelte-js`, `vanilla`, `vanilla-js`, `vue`, `vue-js`, `ios` (**note:** template name is `react`, **not** `react-ts`) |
 | **WebView2 Runtime** | Confirmed | `Microsoft Edge WebView2 Runtime`, version `159.0.4402.78`, `Go WebView2Loader: true` |
 | **Node.js & npm** | Confirmed | `node v26.13.1` (`C:\Program Files\nodejs\node.exe`); `npm 11.20.0` (`C:\Program Files\nodejs\npm.ps1`) |
@@ -225,9 +225,9 @@ The following audit was executed directly against the host environment on **2026
 | **Windows Packaging** | Optional (Missing) | `NSIS (makensis)`, `MSIX Packaging Tool`, `MakeAppx.exe`, `SignTool.exe`: `Not Installed` |
 | **Package Managers** | Confirmed (Partial) | `choco 2.7.5` installed (`C:\ProgramData\chocolatey\bin`); `scoop: NOT FOUND`; `winget` alias inaccessible inside sandboxed command session |
 | **Git & Repo** | Confirmed | `git version 2.56.1.windows.2`; branch `task/initial-implementation`; remote `origin https://github.com/EarlTavor/fretless.git`; `user.name` and `user.email` configured; `core.autocrlf=true` |
-| **Editor** | Confirmed | VS Code (`C:\Users\ikken\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd`); `cursor: NOT FOUND` |
+| **Editor** | Confirmed | VS Code (`%USERPROFILE%\AppData\Local\Programs\Microsoft VS Code\bin\code.cmd`); `cursor: NOT FOUND` |
 | **WASAPI Audio Devices** | **Unknown (Sandbox)** | `Get-CimInstance Win32_SoundDevice` and `Get-PnpDevice -Class AudioEndpoint` returned `Access to a CIM resource was not available to the client` inside the command sandbox — must be verified manually in a native PowerShell window before Phase 4 |
-| **Relevant `PATH` Entries** | Confirmed | `C:\Program Files\nodejs\`, `C:\ProgramData\chocolatey\bin`, `C:\ProgramData\mingw64\mingw64\bin`, `C:\Program Files\Go\bin`, `C:\Users\ikken\go\bin` |
+| **Relevant `PATH` Entries** | Confirmed | `C:\Program Files\nodejs\`, `C:\ProgramData\chocolatey\bin`, `C:\ProgramData\mingw64\mingw64\bin`, `C:\Program Files\Go\bin`, `%USERPROFILE%\go\bin` |
 
 ### 5.2 Reproducible Native PowerShell Sanity-Check Script
 
@@ -371,7 +371,7 @@ Do **not** permanently set global `CGO_ENABLED=1` during Phase 1–3. Keep Go's 
 
 Do **not** reinstall or alter:
 - Go `1.27.5` (`C:\Program Files\Go`)
-- Wails CLI `v3.2.0` (`C:\Users\ikken\go\bin\wails3.exe`)
+- Wails CLI `v3.2.0` (`%USERPROFILE%\go\bin\wails3.exe`)
 - Node.js `v26.13.1` & npm `11.20.0` (`C:\Program Files\nodejs\`)
 - Microsoft Edge WebView2 Runtime `159.0.4402.78`
 - Git `2.56.1.windows.2`
@@ -392,7 +392,7 @@ Do **not** reinstall or alter:
 
 ### 8.2 Safe Staging Procedure (Non-Empty Repository)
 
-Because `c:\code-projects\fretless` already contains `.git/`, `AGENTS.md`, `docs/`, `LICENSE`, `README.md`, `.agents/`, and `skills-lock.json`, initialize into a **temporary sibling staging directory** and copy only the scaffold files into the repository:
+Because `<repo-root>` already contains `.git/`, `AGENTS.md`, `docs/`, `LICENSE`, `README.md`, `.agents/`, and `skills-lock.json`, initialize into a **temporary sibling staging directory** and copy only the scaffold files into the repository:
 
 ```powershell
 # Run in a temporary directory outside the repo
@@ -410,7 +410,7 @@ wails3 init `
   -skipgomodtidy
 ```
 
-Copy into `c:\code-projects\fretless`:
+Copy into `<repo-root>`:
 - `go.mod`, `main.go`, `Taskfile.yml`, `build/` (including `build/config.yml`, `build/Taskfile.yml`, `build/appicon.png`, and platform dirs produced by the template), and `frontend/` (config + entry files).
 - **Never copy or overwrite:** `.git/`, `AGENTS.md`, `docs/`, `LICENSE`, `.agents/`, `skills-lock.json`.
 - Remove template sample services/components (e.g., `greetservice.go` / demo logo assets) immediately and replace with the Phase 1 foundation specified in Sections 9–11.
@@ -808,7 +808,7 @@ func main() {
 
 ## 12. Development Workflow
 
-All commands execute from the repository root (`c:\code-projects\fretless`) in Windows PowerShell unless noted otherwise.
+All commands execute from the repository root (`<repo-root>`) in Windows PowerShell unless noted otherwise.
 
 | Workflow Action | Command | Notes |
 | :--- | :--- | :--- |

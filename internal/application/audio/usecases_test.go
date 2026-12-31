@@ -598,160 +598,171 @@ func TestEventThrottler_EmitsOnLocationSpellingOrOctaveChange(t *testing.T) {
 	}
 }
 
-func TestUseCases_SustainedNoteContextAndEnharmonicAccuracy(t *testing.T) {
+func TestUseCases_SustainedNoteTuningHotReload(t *testing.T) {
 	t.Parallel()
 
-	t.Run("tuning and fretCount hot-reload updates E4 CandidateLocations", func(t *testing.T) {
-		t.Parallel()
+	stream := newFakeStream(44100, 1)
+	port := &fakeCapturePort{
+		devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: testDeviceUSBGuitar, IsDefault: true, MaxChannels: 1}},
+		nextStream: stream,
+	}
+	emitter := &fakeEmitter{}
+	cfg := domainsettings.Default()
+	cfg.Fretboard.FretCount = 24
+	cfg.Fretboard.TuningID = "standard_6"
+	uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: cfg}, music.NewDefaultCatalog())
+	defer func() { _ = uc.Shutdown() }()
 
-		stream := newFakeStream(44100, 1)
-		port := &fakeCapturePort{
-			devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: "USB Guitar", IsDefault: true, MaxChannels: 1}},
-			nextStream: stream,
-		}
-		emitter := &fakeEmitter{}
-		cfg := domainsettings.Default()
-		cfg.Fretboard.FretCount = 24
-		cfg.Fretboard.TuningID = "standard_6"
-		uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: cfg}, music.NewDefaultCatalog())
-		defer func() { _ = uc.Shutdown() }()
+	if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{DeviceID: testDev1}); err != nil {
+		t.Fatalf("StartDetection: %v", err)
+	}
 
-		if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{DeviceID: testDev1}); err != nil {
-			t.Fatalf("StartDetection: %v", err)
-		}
+	stream.push(synthMono(329.63, 44100, 4096, 0.5))
+	waitForCondition(t, 2*time.Second, func() bool {
+		n, ok := emitter.lastActivePitch()
+		return ok && n.Pitch.NearestMIDI == 64 && len(n.CandidateLocations) == 6
+	}, "E4 on standard_6 24 frets should have 6 locations including {6,24}")
 
-		stream.push(synthMono(329.63, 44100, 4096, 0.5))
-		waitForCondition(t, 2*time.Second, func() bool {
-			n, ok := emitter.lastActivePitch()
-			return ok && n.Pitch.NearestMIDI == 64 && len(n.CandidateLocations) == 6
-		}, "E4 on standard_6 24 frets should have 6 locations including {6,24}")
+	emitter.reset()
+	cfg.Fretboard.TuningID = "drop_d"
+	uc.OnSettingsUpdated(context.Background(), cfg)
+	stream.push(synthMono(329.63, 44100, 4096, 0.5))
+	waitForCondition(t, 2*time.Second, func() bool {
+		n, ok := emitter.lastActivePitch()
+		return ok && n.Pitch.NearestMIDI == 64 && len(n.CandidateLocations) == 5
+	}, "E4 on drop_d 24 frets should have 5 locations excluding string 6")
 
-		emitter.reset()
-		cfg.Fretboard.TuningID = "drop_d"
-		uc.OnSettingsUpdated(context.Background(), cfg)
-		stream.push(synthMono(329.63, 44100, 4096, 0.5))
-		waitForCondition(t, 2*time.Second, func() bool {
-			n, ok := emitter.lastActivePitch()
-			return ok && n.Pitch.NearestMIDI == 64 && len(n.CandidateLocations) == 5
-		}, "E4 on drop_d 24 frets should have 5 locations excluding string 6")
+	got, _ := emitter.lastActivePitch()
+	want := []music.FretLocation{
+		{StringNumber: 1, Fret: 0},
+		{StringNumber: 2, Fret: 5},
+		{StringNumber: 3, Fret: 9},
+		{StringNumber: 4, Fret: 14},
+		{StringNumber: 5, Fret: 19},
+	}
+	if !slices.Equal(got.CandidateLocations, want) {
+		t.Fatalf("drop_d E4 locations = %v, want %v", got.CandidateLocations, want)
+	}
+}
 
-		got, _ := emitter.lastActivePitch()
-		want := []music.FretLocation{
-			{StringNumber: 1, Fret: 0},
-			{StringNumber: 2, Fret: 5},
-			{StringNumber: 3, Fret: 9},
-			{StringNumber: 4, Fret: 14},
-			{StringNumber: 5, Fret: 19},
-		}
-		if !slices.Equal(got.CandidateLocations, want) {
-			t.Fatalf("drop_d E4 locations = %v, want %v", got.CandidateLocations, want)
-		}
-	})
+func TestUseCases_SustainedNoteEnharmonicESharp(t *testing.T) {
+	t.Parallel()
 
-	t.Run("enharmonic scale spelling and octave accuracy", func(t *testing.T) {
-		t.Parallel()
+	stream := newFakeStream(44100, 1)
+	port := &fakeCapturePort{
+		devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: testDeviceUSBGuitar, IsDefault: true, MaxChannels: 1}},
+		nextStream: stream,
+	}
+	emitter := &fakeEmitter{}
+	uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: domainsettings.Default()}, music.NewDefaultCatalog())
+	defer func() { _ = uc.Shutdown() }()
 
-		stream := newFakeStream(44100, 1)
-		port := &fakeCapturePort{
-			devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: "USB Guitar", IsDefault: true, MaxChannels: 1}},
-			nextStream: stream,
-		}
-		emitter := &fakeEmitter{}
-		uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: domainsettings.Default()}, music.NewDefaultCatalog())
-		defer func() { _ = uc.Shutdown() }()
+	if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{
+		DeviceID: testDev1,
+		Context: audioapp.DetectionContextRequest{
+			ScaleActive: true,
+			ScaleID:     "major_scale",
+			RootKey:     "F#",
+		},
+	}); err != nil {
+		t.Fatalf("StartDetection: %v", err)
+	}
 
-		if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{
-			DeviceID: testDev1,
-			Context: audioapp.DetectionContextRequest{
-				ScaleActive: true,
-				ScaleID:     "major_scale",
-				RootKey:     "F#",
-			},
-		}); err != nil {
-			t.Fatalf("StartDetection: %v", err)
-		}
+	// F3 (174.614 Hz, MIDI 53) in F# Major is E#3, degree 7.
+	stream.push(synthMono(174.614, 44100, 4096, 0.5))
+	waitForCondition(t, 2*time.Second, func() bool {
+		n, ok := emitter.lastActivePitch()
+		return ok && n.Pitch.NearestMIDI == 53 && n.NoteLabel == "E#"
+	}, "F3 as E#3 in F# Major")
 
-		// F3 (174.614 Hz, MIDI 53) in F# Major is E#3, degree 7.
-		stream.push(synthMono(174.614, 44100, 4096, 0.5))
-		waitForCondition(t, 2*time.Second, func() bool {
-			n, ok := emitter.lastActivePitch()
-			return ok && n.Pitch.NearestMIDI == 53 && n.NoteLabel == "E#"
-		}, "F3 as E#3 in F# Major")
+	eSharp, _ := emitter.lastActivePitch()
+	wantE3Locs := []music.FretLocation{
+		{StringNumber: 4, Fret: 3},
+		{StringNumber: 5, Fret: 8},
+		{StringNumber: 6, Fret: 13},
+	}
+	if eSharp.Octave != 3 || !eSharp.InSelectedScale || eSharp.MatchedDegree == nil || eSharp.MatchedDegree.Label != "7" || !slices.Equal(eSharp.CandidateLocations, wantE3Locs) {
+		t.Fatalf("unexpected E#3 payload: %+v", eSharp)
+	}
+}
 
-		eSharp, _ := emitter.lastActivePitch()
-		wantE3Locs := []music.FretLocation{
-			{StringNumber: 4, Fret: 3},
-			{StringNumber: 5, Fret: 8},
-			{StringNumber: 6, Fret: 13},
-		}
-		if eSharp.Octave != 3 || !eSharp.InSelectedScale || eSharp.MatchedDegree == nil || eSharp.MatchedDegree.Label != "7" || !slices.Equal(eSharp.CandidateLocations, wantE3Locs) {
-			t.Fatalf("unexpected E#3 payload: %+v", eSharp)
-		}
+func TestUseCases_SustainedNoteEnharmonicCFlat(t *testing.T) {
+	t.Parallel()
 
-		emitter.reset()
-		if err := uc.UpdateDetectionContext(audioapp.DetectionContextRequest{
+	stream := newFakeStream(44100, 1)
+	port := &fakeCapturePort{
+		devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: testDeviceUSBGuitar, IsDefault: true, MaxChannels: 1}},
+		nextStream: stream,
+	}
+	emitter := &fakeEmitter{}
+	uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: domainsettings.Default()}, music.NewDefaultCatalog())
+	defer func() { _ = uc.Shutdown() }()
+
+	if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{
+		DeviceID: testDev1,
+		Context: audioapp.DetectionContextRequest{
 			ScaleActive: true,
 			ScaleID:     "natural_minor",
 			RootKey:     "Eb",
-		}); err != nil {
-			t.Fatalf("UpdateDetectionContext: %v", err)
-		}
+		},
+	}); err != nil {
+		t.Fatalf("StartDetection: %v", err)
+	}
 
-		// B3 (246.942 Hz, MIDI 59) in Eb Natural Minor is Cb4, degree b6.
-		stream.push(synthMono(246.942, 44100, 4096, 0.5))
-		waitForCondition(t, 2*time.Second, func() bool {
-			n, ok := emitter.lastActivePitch()
-			return ok && n.Pitch.NearestMIDI == 59 && n.NoteLabel == "Cb"
-		}, "B3 as Cb4 in Eb Natural Minor")
+	// B3 (246.942 Hz, MIDI 59) in Eb Natural Minor is Cb4, degree b6.
+	stream.push(synthMono(246.942, 44100, 4096, 0.5))
+	waitForCondition(t, 2*time.Second, func() bool {
+		n, ok := emitter.lastActivePitch()
+		return ok && n.Pitch.NearestMIDI == 59 && n.NoteLabel == "Cb"
+	}, "B3 as Cb4 in Eb Natural Minor")
 
-		cb4, _ := emitter.lastActivePitch()
-		wantCb4Locs := []music.FretLocation{
-			{StringNumber: 2, Fret: 0},
-			{StringNumber: 3, Fret: 4},
-			{StringNumber: 4, Fret: 9},
-			{StringNumber: 5, Fret: 14},
-			{StringNumber: 6, Fret: 19},
-		}
-		if cb4.Octave != 4 || !cb4.InSelectedScale || cb4.MatchedDegree == nil || cb4.MatchedDegree.Label != "b6" || !slices.Equal(cb4.CandidateLocations, wantCb4Locs) {
-			t.Fatalf("unexpected Cb4 payload: %+v", cb4)
-		}
-	})
+	cb4, _ := emitter.lastActivePitch()
+	wantCb4Locs := []music.FretLocation{
+		{StringNumber: 2, Fret: 0},
+		{StringNumber: 3, Fret: 4},
+		{StringNumber: 4, Fret: 9},
+		{StringNumber: 5, Fret: 14},
+		{StringNumber: 6, Fret: 19},
+	}
+	if cb4.Octave != 4 || !cb4.InSelectedScale || cb4.MatchedDegree == nil || cb4.MatchedDegree.Label != "b6" || !slices.Equal(cb4.CandidateLocations, wantCb4Locs) {
+		t.Fatalf("unexpected Cb4 payload: %+v", cb4)
+	}
+}
 
-	t.Run("custom ReferenceA4Hz 432 maps 432Hz to A4 within 2 cents", func(t *testing.T) {
-		t.Parallel()
+func TestUseCases_SustainedNoteCustomReferenceA4(t *testing.T) {
+	t.Parallel()
 
-		stream := newFakeStream(44100, 1)
-		port := &fakeCapturePort{
-			devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: "USB Guitar", IsDefault: true, MaxChannels: 1}},
-			nextStream: stream,
-		}
-		emitter := &fakeEmitter{}
-		cfg := domainsettings.Default()
-		cfg.Audio.ReferenceA4Hz = 432.0
-		uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: cfg}, music.NewDefaultCatalog())
-		defer func() { _ = uc.Shutdown() }()
+	stream := newFakeStream(44100, 1)
+	port := &fakeCapturePort{
+		devices:    []audioapp.AudioInputDevice{{ID: testDev1, Name: testDeviceUSBGuitar, IsDefault: true, MaxChannels: 1}},
+		nextStream: stream,
+	}
+	emitter := &fakeEmitter{}
+	cfg := domainsettings.Default()
+	cfg.Audio.ReferenceA4Hz = 432.0
+	uc := audioapp.NewUseCases(port, emitter, &fakeSettingsReader{cfg: cfg}, music.NewDefaultCatalog())
+	defer func() { _ = uc.Shutdown() }()
 
-		if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{DeviceID: testDev1}); err != nil {
-			t.Fatalf("StartDetection: %v", err)
-		}
+	if _, err := uc.StartDetection(context.Background(), audioapp.StartDetectionRequest{DeviceID: testDev1}); err != nil {
+		t.Fatalf("StartDetection: %v", err)
+	}
 
-		stream.push(synthMono(432.0, 44100, 4096, 0.5))
-		waitForCondition(t, 2*time.Second, func() bool {
-			n, ok := emitter.lastActivePitch()
-			return ok && n.Pitch.NearestMIDI == 69
-		}, "432Hz detected as A4 at ReferenceA4Hz=432")
+	stream.push(synthMono(432.0, 44100, 4096, 0.5))
+	waitForCondition(t, 2*time.Second, func() bool {
+		n, ok := emitter.lastActivePitch()
+		return ok && n.Pitch.NearestMIDI == 69
+	}, "432Hz detected as A4 at ReferenceA4Hz=432")
 
-		a4, _ := emitter.lastActivePitch()
-		wantLocs := []music.FretLocation{
-			{StringNumber: 1, Fret: 5},
-			{StringNumber: 2, Fret: 10},
-			{StringNumber: 3, Fret: 14},
-			{StringNumber: 4, Fret: 19},
-		}
-		if math.Abs(a4.Pitch.Cents) > 2.0 || a4.NoteLabel != "A" || a4.Octave != 4 || !slices.Equal(a4.CandidateLocations, wantLocs) {
-			t.Fatalf("unexpected A4@432 payload: %+v", a4)
-		}
-	})
+	a4, _ := emitter.lastActivePitch()
+	wantLocs := []music.FretLocation{
+		{StringNumber: 1, Fret: 5},
+		{StringNumber: 2, Fret: 10},
+		{StringNumber: 3, Fret: 14},
+		{StringNumber: 4, Fret: 19},
+	}
+	if math.Abs(a4.Pitch.Cents) > 2.0 || a4.NoteLabel != "A" || a4.Octave != 4 || !slices.Equal(a4.CandidateLocations, wantLocs) {
+		t.Fatalf("unexpected A4@432 payload: %+v", a4)
+	}
 }
 
 func TestEventThrottler_EmitsOnLocationSpellingAndOctaveChanges(t *testing.T) {

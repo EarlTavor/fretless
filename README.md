@@ -1,4 +1,4 @@
-# Fretless
+# Fretless — Fretboard + Effortless
 
 Desktop-first, local-only, dark-mode-only guitar scale and fretboard learning application.
 
@@ -100,7 +100,7 @@ SQLite database: `~/Library/Application Support/fretless/fretless.db`
 
 ### Linux
 
-Requires `gcc` or `clang`, `pkg-config`, GTK3 + WebKit2GTK (`libwebkit2gtk-4.1-dev`), and ALSA development headers (`libasound2-dev` for `malgo`).
+Requires `gcc` or `clang`, `pkg-config`, GTK4 + WebKitGTK 6.0 (`libgtk-4-dev`, `libwebkitgtk-6.0-dev`), and ALSA development headers (`libasound2-dev` for `malgo`).
 
 ```sh
 wails3 task linux:build
@@ -130,3 +130,5 @@ wails3 task windows:build               # or darwin:build / linux:build
 ## License
 
 [MIT](./LICENSE) © 2026 Earl John Tavor
+
+See [Third-Party Licenses](./THIRD_PARTY_LICENSES.md) for bundled open-source dependency notices.

@@ -3,11 +3,11 @@ Version=1.0
 Name=Fretless
 Comment=Guitar scale and fretboard learning desktop application
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/fretless.exe %u
+Exec=/usr/local/bin/fretless %u
 Terminal=false
 Type=Application
-Icon=fretless.exe
-Categories=Utility;
-StartupWMClass=fretless.exe
+Icon=fretless
+Categories=AudioVideo;Music;Education;
+StartupWMClass=fretless
 
  
