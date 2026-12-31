@@ -1,5 +1,12 @@
 {
   "skills": {
+    "create-specification": {
+      "commit": "ea868734db309b254d2aad21a2e6bc04b71f2304",
+      "computedHash": "da0751df33311d022bc046885a1b3200bed582b19454bec8f135e1fb5facc807",
+      "skillPath": "skills/create-specification/SKILL.md",
+      "source": "github/awesome-copilot",
+      "sourceType": "github"
+    },
     "golang-benchmark": {
       "commit": "545e9d9aaf00df6a5ac8ff6c7bb3f977a6621bbf",
       "computedHash": "fbe3a79a9459ab233c8cac5a815cf7b3ad560bda28e842c1bb0ea4fa7a988c97",

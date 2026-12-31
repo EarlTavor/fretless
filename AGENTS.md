@@ -11,7 +11,9 @@
 | :--- | :--- |
 | [docs/product-design.md](./docs/product-design.md) | User flows, 6 core modules, UX rules, scope boundaries, acceptance criteria |
 | [docs/front-end-design.md](./docs/front-end-design.md) | Dark-only color palette, typography, layout, SVG fretboard visual spec |
-| [docs/architecture.md](./docs/architecture.md) | Clean Architecture layers, Wails v3 services/events, SQLite schema, audio DSP pipeline, phased roadmap |
+| [docs/architecture.md](./docs/architecture.md) | Clean Architecture layers, Wails v3 services/events, SQLite schema, phased roadmap |
+| [docs/domain-model.md](./docs/domain-model.md) | Ubiquitous language, core domain types (music, practice, settings, audio), invariants, configurable position systems |
+| [docs/audio-processing.md](./docs/audio-processing.md) | Phase 4 native audio capture (malgo), pure-Go YIN pitch detection DSP, temporal stabilization, Wails audio:* IPC contracts |
 
 ---
 
@@ -65,8 +67,8 @@ Follow the Clean Architecture layout in [docs/architecture.md](./docs/architectu
 
 ## Domain, Product & Design Invariants
 
-- **Music Theory:** Single source of truth in `internal/domain/music`. Use configurable `PositionStrategy` keyed by scale and teaching system (never hardcode 5 positions across all scales).
-- **Audio Detection:** Monophonic single-note detection only. The `malgo` callback must be lock-free, allocation-free, and non-blocking (copy PCM into a pre-allocated ring buffer; run YIN/MPM DSP in a dedicated goroutine). Always return and display **all plausible `(string, fret)` locations** — never claim a unique physical fret.
+- **Music Theory:** Single source of truth in `internal/domain/music` (see [docs/domain-model.md](./docs/domain-model.md)). Use configurable `PositionStrategy` keyed by scale and teaching system (never hardcode 5 positions across all scales).
+- **Audio Detection:** Monophonic single-note detection only (see [docs/audio-processing.md](./docs/audio-processing.md)). The `malgo` callback must be lock-free, allocation-free, and non-blocking (copy PCM into a pre-allocated ring buffer; run YIN DSP in a dedicated goroutine). Always return and display **all plausible `(string, fret)` locations** — never claim a unique physical fret.
 - **Persistence:** Pure-Go `modernc.org/sqlite` in WAL mode (`journal_mode(WAL)`, `busy_timeout(5000)`, `foreign_keys(1)`, `SetMaxOpenConns(1)`) with embedded forward-only SQL migrations (`//go:embed`). Static scale and tuning catalogs stay in Go, not SQLite.
 - **Dark-Only Design System:** Strictly follow [docs/front-end-design.md](./docs/front-end-design.md) tokens (`#111418` background, `#191e24` surface, `#222a32` elevated, `#303943` border, `#fb8b24` root orange, `#0f4c5c` deep teal, `#e36414` burnt orange, `#5f0f40` dark plum, `#9a031e` crimson). Zero light-mode tokens or theme toggles. Never convey state by color alone.
 - **UX & Scope:** Switching Position View ↔ Full Fretboard View must never reset the selected scale or root key. Keep navigation shallow (6 modules). Respect out-of-scope boundaries in [docs/product-design.md](./docs/product-design.md) §12.

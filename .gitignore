@@ -1,0 +1,13 @@
+.task
+.wails
+bin/
+node_modules/
+frontend/dist/
+frontend/node_modules/
+build/ios/xcode/wails-path.env
+*.exe
+*.dll
+*.syso
+coverage.out
+.DS_Store
+.webreel/

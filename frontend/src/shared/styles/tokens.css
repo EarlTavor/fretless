@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+
+  --color-bg: #111418;
+  --color-surface: #191e24;
+  --color-elevated: #222a32;
+  --color-border: #303943;
+  --color-text-primary: #f3f4f6;
+  --color-text-secondary: #a3adb8;
+  --color-text-muted: #78838e;
+
+  --color-brand-plum: #5f0f40;
+  --color-brand-crimson: #9a031e;
+  --color-brand-orange: #fb8b24;
+  --color-brand-burnt: #e36414;
+  --color-brand-teal: #0f4c5c;
+}
+
+@theme inline {
+  --color-bg: var(--color-bg);
+  --color-surface: var(--color-surface);
+  --color-elevated: var(--color-elevated);
+  --color-border: var(--color-border);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-muted: var(--color-text-muted);
+
+  --color-brand-plum: var(--color-brand-plum);
+  --color-brand-crimson: var(--color-brand-crimson);
+  --color-brand-orange: var(--color-brand-orange);
+  --color-brand-burnt: var(--color-brand-burnt);
+  --color-brand-teal: var(--color-brand-teal);
+
+  --font-sans: "Inter Variable", "Inter", "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
