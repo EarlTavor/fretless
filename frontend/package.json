@@ -39,6 +39,7 @@
     "typescript": "^5.2.2",
     "typescript-eslint": "^8.79.0",
     "vite": "^8.2.4",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "webreel": "^0.1.4"
   }
 }

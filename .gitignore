@@ -10,3 +10,4 @@ build/ios/xcode/wails-path.env
 *.syso
 coverage.out
 .DS_Store
+.webreel/

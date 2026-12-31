@@ -1,0 +1,115 @@
+{
+  "$schema": "https://webreel.dev/schema/v1.json",
+  "baseUrl": "http://127.0.0.1:8080",
+  "outDir": "docs/assets",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "defaultDelay": 450,
+  "clickDwell": 200,
+  "theme": {
+    "hud": {
+      "background": "rgba(25, 30, 36, 0.9)",
+      "color": "#f1f5f9",
+      "fontSize": 28,
+      "borderRadius": 10,
+      "position": "bottom"
+    }
+  },
+  "videos": {
+    "hero": {
+      "url": "/",
+      "output": "hero.mp4",
+      "fps": 10,
+      "quality": 90,
+      "thumbnail": { "enabled": false },
+      "waitFor": "nav[aria-label='Scale positions']",
+      "steps": [
+        { "action": "pause", "ms": 1000 }
+      ]
+    },
+    "scale-explorer": {
+      "url": "/",
+      "output": "scale-explorer.gif",
+      "fps": 15,
+      "quality": 75,
+      "thumbnail": { "enabled": false },
+      "waitFor": "nav[aria-label='Scale positions']",
+      "steps": [
+        { "action": "pause", "ms": 600 },
+        { "action": "click", "selector": "button[aria-label='Next position']", "delay": 700 },
+        { "action": "click", "text": "Full Fretboard", "delay": 800 },
+        { "action": "click", "text": "Scale Degrees", "delay": 800 },
+        { "action": "click", "text": "Note Names", "delay": 500 },
+        { "action": "select", "selector": "#scale-selector", "value": "major_scale", "delay": 700 },
+        { "action": "select", "selector": "#root-key-selector", "value": "G", "delay": 800 },
+        { "action": "pause", "ms": 900 }
+      ]
+    },
+    "pattern-trainer": {
+      "url": "/",
+      "output": "pattern-trainer.gif",
+      "fps": 15,
+      "quality": 75,
+      "thumbnail": { "enabled": false },
+      "waitFor": "button[aria-label='Pattern Trainer']",
+      "steps": [
+        { "action": "click", "selector": "button[aria-label='Pattern Trainer']", "delay": 800 },
+        { "action": "wait", "text": "Memorization", "timeout": 5000 },
+        { "action": "pause", "ms": 600 },
+        { "action": "click", "text": "Memorization", "delay": 700 },
+        { "action": "click", "text": "2 Degrees", "delay": 700 },
+        { "action": "click", "text": "3 Hidden", "delay": 700 },
+        { "action": "click", "text": "4 Roots Only", "delay": 700 },
+        { "action": "click", "text": "Position Connection", "delay": 1100 },
+        { "action": "pause", "ms": 1000 }
+      ]
+    },
+    "audio-detection": {
+      "url": "/",
+      "output": "audio-detection.gif",
+      "fps": 15,
+      "quality": 75,
+      "thumbnail": { "enabled": false },
+      "waitFor": "button[aria-label='Audio Detection']",
+      "steps": [
+        { "action": "click", "selector": "button[aria-label='Audio Detection']", "delay": 800 },
+        { "action": "wait", "selector": "#audio-compare-scale", "timeout": 5000 },
+        { "action": "pause", "ms": 600 },
+        { "action": "click", "selector": "#audio-compare-scale", "delay": 800 },
+        { "action": "wait", "selector": "#scale-selector", "timeout": 5000 },
+        { "action": "select", "selector": "#scale-selector", "value": "minor_blues", "delay": 700 },
+        { "action": "select", "selector": "#root-key-selector", "value": "E", "delay": 900 },
+        { "action": "pause", "ms": 1000 }
+      ]
+    },
+    "fretboard-trainer": {
+      "url": "/",
+      "output": "fretboard-trainer.mp4",
+      "fps": 10,
+      "quality": 90,
+      "thumbnail": { "enabled": false },
+      "waitFor": "button[aria-label='Fretboard Trainer']",
+      "steps": [
+        { "action": "click", "selector": "button[aria-label='Fretboard Trainer']", "delay": 700 },
+        { "action": "wait", "text": "Start Exercise", "timeout": 5000 },
+        { "action": "click", "text": "Start Exercise", "delay": 900 },
+        { "action": "wait", "text": "Submit Answer", "timeout": 5000 },
+        { "action": "pause", "ms": 800 }
+      ]
+    },
+    "dashboard": {
+      "url": "/",
+      "output": "dashboard.mp4",
+      "fps": 10,
+      "quality": 90,
+      "thumbnail": { "enabled": false },
+      "waitFor": "button[aria-label='Dashboard']",
+      "steps": [
+        { "action": "click", "selector": "button[aria-label='Dashboard']", "delay": 900 },
+        { "action": "pause", "ms": 1000 }
+      ]
+    }
+  }
+}
