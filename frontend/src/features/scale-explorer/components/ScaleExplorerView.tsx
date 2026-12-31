@@ -160,6 +160,9 @@ export function ScaleExplorerView() {
         positionsAvailable={positionsAvailable}
         positionsUnavailableReason={projection?.positionsUnavailableReason}
         activePosition={selectedPosition}
+        activePositionLabel={
+          projection?.positions.find((p) => p.index === selectedPosition)?.label
+        }
         showPositionBoundaries={showPositionBoundaries}
         emphasizeRoots={emphasizeRoots}
         zoomLevel={zoomLevel}

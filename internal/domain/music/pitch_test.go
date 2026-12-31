@@ -23,7 +23,7 @@ func TestSpelledNote_PitchClassAndString(t *testing.T) {
 		{name: "B sharp wraps to C", note: music.SpelledNote{Letter: music.LetterB, Accidental: 1}, wantPC: 0, wantS: "B#"},
 		{name: "C flat wraps to B", note: music.SpelledNote{Letter: music.LetterC, Accidental: -1}, wantPC: 11, wantS: "Cb"},
 		{name: "F double sharp", note: music.SpelledNote{Letter: music.LetterF, Accidental: 2}, wantPC: 7, wantS: "F##"},
-		{name: "B double flat", note: music.SpelledNote{Letter: music.LetterB, Accidental: -2}, wantPC: 9, wantS: "Bbb"},
+		{name: "B double flat", note: music.SpelledNote{Letter: music.LetterB, Accidental: -2}, wantPC: 9, wantS: testNoteBbb},
 	}
 
 	for _, tt := range tests {
@@ -281,7 +281,7 @@ func TestParseSpelledNote(t *testing.T) {
 		{name: "trimmed flat", raw: "  Db ", want: music.SpelledNote{Letter: music.LetterD, Accidental: -1}},
 		{name: "sharp", raw: "F#", want: music.SpelledNote{Letter: music.LetterF, Accidental: 1}},
 		{name: "double sharp", raw: "C##", want: music.SpelledNote{Letter: music.LetterC, Accidental: 2}},
-		{name: "double flat", raw: "Bbb", want: music.SpelledNote{Letter: music.LetterB, Accidental: -2}},
+		{name: "double flat", raw: testNoteBbb, want: music.SpelledNote{Letter: music.LetterB, Accidental: -2}},
 	}
 
 	for _, tt := range valid {

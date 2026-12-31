@@ -10,7 +10,9 @@ import (
 
 const (
 	testScaleMinorPentatonic = "minor_pentatonic"
+	testScaleMajorPentatonic = "major_pentatonic"
 	testScaleMajorScale      = "major_scale"
+	testScaleNaturalMinor    = "natural_minor"
 	testScaleMinorBlues      = "minor_blues"
 	testScaleMajorBlues      = "major_blues"
 	testStrategyPentatonic5  = "pentatonic_5pos"
@@ -19,6 +21,7 @@ const (
 	testTuningStandard6      = "standard_6"
 	testTuningDropD          = "drop_d"
 	testTuningDADGAD         = "dadgad"
+	testNoteBbb              = "Bbb"
 )
 
 func assertScaleInstance(t *testing.T, catalog *music.Catalog, scaleID string, root music.SpelledNote, wantCount int) {
@@ -60,9 +63,9 @@ func TestScaleCatalog_AllSixScalesAcrossTwelveKeys(t *testing.T) {
 
 	wantCounts := map[string]int{
 		testScaleMinorPentatonic: 5,
-		"major_pentatonic":       5,
+		testScaleMajorPentatonic: 5,
 		testScaleMajorScale:      7,
-		"natural_minor":          7,
+		testScaleNaturalMinor:    7,
 		testScaleMinorBlues:      6,
 		testScaleMajorBlues:      6,
 	}
@@ -124,7 +127,7 @@ func TestInstantiateScale_ExactDiatonicSpelling(t *testing.T) {
 		},
 		{
 			name:      "A Natural Minor",
-			scaleID:   "natural_minor",
+			scaleID:   testScaleNaturalMinor,
 			root:      music.SpelledNote{Letter: music.LetterA},
 			wantNotes: []string{"A", "B", "C", "D", "E", "F", "G"},
 			wantDegs:  []string{"1", "2", "b3", "4", "5", "b6", "b7"},
@@ -138,7 +141,7 @@ func TestInstantiateScale_ExactDiatonicSpelling(t *testing.T) {
 		},
 		{
 			name:      "C Major Pentatonic",
-			scaleID:   "major_pentatonic",
+			scaleID:   testScaleMajorPentatonic,
 			root:      music.SpelledNote{Letter: music.LetterC},
 			wantNotes: []string{"C", "D", "E", "G", "A"},
 			wantDegs:  []string{"1", "2", "3", "5", "6"},
@@ -152,7 +155,7 @@ func TestInstantiateScale_ExactDiatonicSpelling(t *testing.T) {
 		},
 		{
 			name:      "C Major Blues uses b3 blue note",
-			scaleID:   "major_blues",
+			scaleID:   testScaleMajorBlues,
 			root:      music.SpelledNote{Letter: music.LetterC},
 			wantNotes: []string{"C", "D", "Eb", "E", "G", "A"},
 			wantDegs:  []string{"1", "2", "b3", "3", "5", "6"},
@@ -212,14 +215,14 @@ func assertIndependentKeySpellings(t *testing.T, catalog *music.Catalog) {
 		},
 		{
 			name:      "Eb Natural Minor",
-			scaleID:   "natural_minor",
+			scaleID:   testScaleNaturalMinor,
 			root:      "Eb",
 			wantNotes: []string{"Eb", "F", "Gb", "Ab", "Bb", "Cb", "Db"},
 			wantDegs:  []string{"1", "2", "b3", "4", "5", "b6", "b7"},
 		},
 		{
 			name:      "E Major Pentatonic",
-			scaleID:   "major_pentatonic",
+			scaleID:   testScaleMajorPentatonic,
 			root:      "E",
 			wantNotes: []string{"E", "F#", "G#", "B", "C#"},
 			wantDegs:  []string{"1", "2", "3", "5", "6"},
@@ -235,7 +238,7 @@ func assertIndependentKeySpellings(t *testing.T, catalog *music.Catalog) {
 			name:      "Eb Minor Blues",
 			scaleID:   testScaleMinorBlues,
 			root:      "Eb",
-			wantNotes: []string{"Eb", "Gb", "Ab", "Bbb", "Bb", "Db"},
+			wantNotes: []string{"Eb", "Gb", "Ab", testNoteBbb, "Bb", "Db"},
 			wantDegs:  []string{"1", "b3", "4", "b5", "5", "b7"},
 		},
 		{
@@ -349,4 +352,167 @@ func TestScaleCatalog_IndependentAllSixScalesKeySpotChecksAndSanity(t *testing.T
 		t.Parallel()
 		assertCMajorFretSanityChecks(t, catalog)
 	})
+}
+
+func TestScaleCatalog_IndependentAll72ScaleSpellings(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+
+	wantDegreesByScale := map[string][]string{
+		testScaleMinorPentatonic: {"1", "b3", "4", "5", "b7"},
+		testScaleMajorPentatonic: {"1", "2", "3", "5", "6"},
+		testScaleMajorScale:      {"1", "2", "3", "4", "5", "6", "7"},
+		testScaleNaturalMinor:    {"1", "2", "b3", "4", "5", "b6", "b7"},
+		testScaleMinorBlues:      {"1", "b3", "4", "b5", "5", "b7"},
+		testScaleMajorBlues:      {"1", "2", "b3", "3", "5", "6"},
+	}
+
+	// Hardcoded independent music-theory reference for all 6 scales x 12 canonical keys.
+	reference := []struct {
+		scaleID string
+		root    string
+		notes   []string
+	}{
+		// Minor Pentatonic
+		{testScaleMinorPentatonic, "C", []string{"C", "Eb", "F", "G", "Bb"}},
+		{testScaleMinorPentatonic, "Db", []string{"Db", "Fb", "Gb", "Ab", "Cb"}},
+		{testScaleMinorPentatonic, "D", []string{"D", "F", "G", "A", "C"}},
+		{testScaleMinorPentatonic, "Eb", []string{"Eb", "Gb", "Ab", "Bb", "Db"}},
+		{testScaleMinorPentatonic, "E", []string{"E", "G", "A", "B", "D"}},
+		{testScaleMinorPentatonic, "F", []string{"F", "Ab", "Bb", "C", "Eb"}},
+		{testScaleMinorPentatonic, "F#", []string{"F#", "A", "B", "C#", "E"}},
+		{testScaleMinorPentatonic, "G", []string{"G", "Bb", "C", "D", "F"}},
+		{testScaleMinorPentatonic, "Ab", []string{"Ab", "Cb", "Db", "Eb", "Gb"}},
+		{testScaleMinorPentatonic, "A", []string{"A", "C", "D", "E", "G"}},
+		{testScaleMinorPentatonic, "Bb", []string{"Bb", "Db", "Eb", "F", "Ab"}},
+		{testScaleMinorPentatonic, "B", []string{"B", "D", "E", "F#", "A"}},
+
+		// Major Pentatonic
+		{testScaleMajorPentatonic, "C", []string{"C", "D", "E", "G", "A"}},
+		{testScaleMajorPentatonic, "Db", []string{"Db", "Eb", "F", "Ab", "Bb"}},
+		{testScaleMajorPentatonic, "D", []string{"D", "E", "F#", "A", "B"}},
+		{testScaleMajorPentatonic, "Eb", []string{"Eb", "F", "G", "Bb", "C"}},
+		{testScaleMajorPentatonic, "E", []string{"E", "F#", "G#", "B", "C#"}},
+		{testScaleMajorPentatonic, "F", []string{"F", "G", "A", "C", "D"}},
+		{testScaleMajorPentatonic, "F#", []string{"F#", "G#", "A#", "C#", "D#"}},
+		{testScaleMajorPentatonic, "G", []string{"G", "A", "B", "D", "E"}},
+		{testScaleMajorPentatonic, "Ab", []string{"Ab", "Bb", "C", "Eb", "F"}},
+		{testScaleMajorPentatonic, "A", []string{"A", "B", "C#", "E", "F#"}},
+		{testScaleMajorPentatonic, "Bb", []string{"Bb", "C", "D", "F", "G"}},
+		{testScaleMajorPentatonic, "B", []string{"B", "C#", "D#", "F#", "G#"}},
+
+		// Major Scale
+		{testScaleMajorScale, "C", []string{"C", "D", "E", "F", "G", "A", "B"}},
+		{testScaleMajorScale, "Db", []string{"Db", "Eb", "F", "Gb", "Ab", "Bb", "C"}},
+		{testScaleMajorScale, "D", []string{"D", "E", "F#", "G", "A", "B", "C#"}},
+		{testScaleMajorScale, "Eb", []string{"Eb", "F", "G", "Ab", "Bb", "C", "D"}},
+		{testScaleMajorScale, "E", []string{"E", "F#", "G#", "A", "B", "C#", "D#"}},
+		{testScaleMajorScale, "F", []string{"F", "G", "A", "Bb", "C", "D", "E"}},
+		{testScaleMajorScale, "F#", []string{"F#", "G#", "A#", "B", "C#", "D#", "E#"}},
+		{testScaleMajorScale, "G", []string{"G", "A", "B", "C", "D", "E", "F#"}},
+		{testScaleMajorScale, "Ab", []string{"Ab", "Bb", "C", "Db", "Eb", "F", "G"}},
+		{testScaleMajorScale, "A", []string{"A", "B", "C#", "D", "E", "F#", "G#"}},
+		{testScaleMajorScale, "Bb", []string{"Bb", "C", "D", "Eb", "F", "G", "A"}},
+		{testScaleMajorScale, "B", []string{"B", "C#", "D#", "E", "F#", "G#", "A#"}},
+
+		// Natural Minor
+		{testScaleNaturalMinor, "C", []string{"C", "D", "Eb", "F", "G", "Ab", "Bb"}},
+		{testScaleNaturalMinor, "Db", []string{"Db", "Eb", "Fb", "Gb", "Ab", testNoteBbb, "Cb"}},
+		{testScaleNaturalMinor, "D", []string{"D", "E", "F", "G", "A", "Bb", "C"}},
+		{testScaleNaturalMinor, "Eb", []string{"Eb", "F", "Gb", "Ab", "Bb", "Cb", "Db"}},
+		{testScaleNaturalMinor, "E", []string{"E", "F#", "G", "A", "B", "C", "D"}},
+		{testScaleNaturalMinor, "F", []string{"F", "G", "Ab", "Bb", "C", "Db", "Eb"}},
+		{testScaleNaturalMinor, "F#", []string{"F#", "G#", "A", "B", "C#", "D", "E"}},
+		{testScaleNaturalMinor, "G", []string{"G", "A", "Bb", "C", "D", "Eb", "F"}},
+		{testScaleNaturalMinor, "Ab", []string{"Ab", "Bb", "Cb", "Db", "Eb", "Fb", "Gb"}},
+		{testScaleNaturalMinor, "A", []string{"A", "B", "C", "D", "E", "F", "G"}},
+		{testScaleNaturalMinor, "Bb", []string{"Bb", "C", "Db", "Eb", "F", "Gb", "Ab"}},
+		{testScaleNaturalMinor, "B", []string{"B", "C#", "D", "E", "F#", "G", "A"}},
+
+		// Minor Blues
+		{testScaleMinorBlues, "C", []string{"C", "Eb", "F", "Gb", "G", "Bb"}},
+		{testScaleMinorBlues, "Db", []string{"Db", "Fb", "Gb", "Abb", "Ab", "Cb"}},
+		{testScaleMinorBlues, "D", []string{"D", "F", "G", "Ab", "A", "C"}},
+		{testScaleMinorBlues, "Eb", []string{"Eb", "Gb", "Ab", testNoteBbb, "Bb", "Db"}},
+		{testScaleMinorBlues, "E", []string{"E", "G", "A", "Bb", "B", "D"}},
+		{testScaleMinorBlues, "F", []string{"F", "Ab", "Bb", "Cb", "C", "Eb"}},
+		{testScaleMinorBlues, "F#", []string{"F#", "A", "B", "C", "C#", "E"}},
+		{testScaleMinorBlues, "G", []string{"G", "Bb", "C", "Db", "D", "F"}},
+		{testScaleMinorBlues, "Ab", []string{"Ab", "Cb", "Db", "Ebb", "Eb", "Gb"}},
+		{testScaleMinorBlues, "A", []string{"A", "C", "D", "Eb", "E", "G"}},
+		{testScaleMinorBlues, "Bb", []string{"Bb", "Db", "Eb", "Fb", "F", "Ab"}},
+		{testScaleMinorBlues, "B", []string{"B", "D", "E", "F", "F#", "A"}},
+
+		// Major Blues
+		{testScaleMajorBlues, "C", []string{"C", "D", "Eb", "E", "G", "A"}},
+		{testScaleMajorBlues, "Db", []string{"Db", "Eb", "Fb", "F", "Ab", "Bb"}},
+		{testScaleMajorBlues, "D", []string{"D", "E", "F", "F#", "A", "B"}},
+		{testScaleMajorBlues, "Eb", []string{"Eb", "F", "Gb", "G", "Bb", "C"}},
+		{testScaleMajorBlues, "E", []string{"E", "F#", "G", "G#", "B", "C#"}},
+		{testScaleMajorBlues, "F", []string{"F", "G", "Ab", "A", "C", "D"}},
+		{testScaleMajorBlues, "F#", []string{"F#", "G#", "A", "A#", "C#", "D#"}},
+		{testScaleMajorBlues, "G", []string{"G", "A", "Bb", "B", "D", "E"}},
+		{testScaleMajorBlues, "Ab", []string{"Ab", "Bb", "Cb", "C", "Eb", "F"}},
+		{testScaleMajorBlues, "A", []string{"A", "B", "C", "C#", "E", "F#"}},
+		{testScaleMajorBlues, "Bb", []string{"Bb", "C", "Db", "D", "F", "G"}},
+		{testScaleMajorBlues, "B", []string{"B", "C#", "D", "D#", "F#", "G#"}},
+	}
+
+	if len(reference) != 72 {
+		t.Fatalf("reference table has %d entries, want 72", len(reference))
+	}
+
+	for _, tc := range reference {
+		t.Run(tc.scaleID+"_"+tc.root, func(t *testing.T) {
+			t.Parallel()
+			assertIndependentScaleSpelling(t, catalog, tc.scaleID, tc.root, tc.notes, wantDegreesByScale[tc.scaleID])
+		})
+	}
+}
+
+func independentPitchClass(name string) music.PitchClass {
+	base := map[byte]int{'C': 0, 'D': 2, 'E': 4, 'F': 5, 'G': 7, 'A': 9, 'B': 11}[name[0]]
+	acc := 0
+	switch name[1:] {
+	case "#":
+		acc = 1
+	case "##":
+		acc = 2
+	case "b":
+		acc = -1
+	case "bb":
+		acc = -2
+	}
+	return music.PitchClass(((base+acc)%12 + 12) % 12)
+}
+
+func assertIndependentScaleSpelling(t *testing.T, catalog *music.Catalog, scaleID, rootStr string, wantNotes, wantDegs []string) {
+	t.Helper()
+
+	root, err := music.ParseSpelledNote(rootStr)
+	if err != nil {
+		t.Fatalf("ParseSpelledNote(%q): %v", rootStr, err)
+	}
+	inst, err := catalog.InstantiateScale(scaleID, root)
+	if err != nil {
+		t.Fatalf("InstantiateScale(%q, %q): %v", scaleID, rootStr, err)
+	}
+
+	gotNotes := make([]string, len(inst.Notes))
+	gotDegs := make([]string, len(inst.Notes))
+	for i, n := range inst.Notes {
+		gotNotes[i] = n.Spelled.String()
+		gotDegs[i] = n.Degree.Label
+		if i < len(wantNotes) && n.PitchClass != independentPitchClass(wantNotes[i]) {
+			t.Errorf("degree %s PC = %d, want %d for %q", n.Degree.Label, n.PitchClass, independentPitchClass(wantNotes[i]), wantNotes[i])
+		}
+	}
+
+	if !slices.Equal(gotNotes, wantNotes) {
+		t.Errorf("notes = %v, want %v", gotNotes, wantNotes)
+	}
+	if !slices.Equal(gotDegs, wantDegs) {
+		t.Errorf("degrees = %v, want %v", gotDegs, wantDegs)
+	}
 }

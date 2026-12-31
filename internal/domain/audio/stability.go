@@ -146,8 +146,7 @@ func (s *StabilityFilter) Process(est PitchEstimate, db float64, gateOpen bool) 
 
 func (s *StabilityFilter) handleAttack(est PitchEstimate, valid bool) StabilityResult {
 	if !valid {
-		s.confirmCount = 0
-		s.lastConfirmHz = 0
+		s.clearTracking()
 		return StabilityResult{}
 	}
 
@@ -163,6 +162,8 @@ func (s *StabilityFilter) handleAttack(est PitchEstimate, valid bool) StabilityR
 		s.lastConfirmHz = est.FrequencyHz
 		s.medianCount = 0
 		s.medianIdx = 0
+		s.historyCount = 0
+		s.historyIdx = 0
 	}
 
 	s.pushMedian(est.FrequencyHz)

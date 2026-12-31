@@ -244,3 +244,85 @@ func TestRangeValidation(t *testing.T) {
 		})
 	}
 }
+
+func assertStandardTuningOctaveSweep(t *testing.T, std music.Tuning, pcNames [12]string) {
+	t.Helper()
+
+	openMIDIs := map[int]music.MIDINote{
+		6: 40, // E2
+		5: 45, // A2
+		4: 50, // D3
+		3: 55, // G3
+		2: 59, // B3
+		1: 64, // E4
+	}
+	for s := 1; s <= 6; s++ {
+		open := openMIDIs[s]
+		for fret := range 25 {
+			got, pitchErr := music.PitchAt(std, music.FretLocation{StringNumber: s, Fret: fret})
+			if pitchErr != nil {
+				t.Fatalf("PitchAt(string=%d, fret=%d): %v", s, fret, pitchErr)
+			}
+			want := open + music.MIDINote(fret)
+			if got != want {
+				t.Errorf("string %d fret %d: MIDI = %d, want %d", s, fret, got, want)
+			}
+			if fret == 0 {
+				continue
+			}
+			prev, _ := music.PitchAt(std, music.FretLocation{StringNumber: s, Fret: fret - 1})
+			prevOct := int(prev)/12 - 1
+			curOct := int(got)/12 - 1
+			if curOct != prevOct && (pcNames[prev%12] != "B" || pcNames[got%12] != "C" || curOct != prevOct+1) {
+				t.Errorf("unexpected octave transition on string %d fret %d->%d: %s%d -> %s%d",
+					s, fret-1, fret, pcNames[prev%12], prevOct, pcNames[got%12], curOct)
+			}
+		}
+	}
+}
+
+func TestStandardTuning_AllStringsAll24FretsOctaveTransitions(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+	std, err := catalog.GetTuning(testTuningStandard6)
+	if err != nil {
+		t.Fatalf("GetTuning(%q): %v", testTuningStandard6, err)
+	}
+	pcNames := [12]string{"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"}
+	assertStandardTuningOctaveSweep(t, std, pcNames)
+
+	boundaries := []struct {
+		loc  music.FretLocation
+		midi music.MIDINote
+		name string
+		oct  int
+	}{
+		{music.FretLocation{StringNumber: 6, Fret: 7}, 47, "B", 2},
+		{music.FretLocation{StringNumber: 6, Fret: 8}, 48, "C", 3},
+		{music.FretLocation{StringNumber: 5, Fret: 2}, 47, "B", 2},
+		{music.FretLocation{StringNumber: 5, Fret: 3}, 48, "C", 3},
+		{music.FretLocation{StringNumber: 4, Fret: 9}, 59, "B", 3},
+		{music.FretLocation{StringNumber: 4, Fret: 10}, 60, "C", 4},
+		{music.FretLocation{StringNumber: 3, Fret: 4}, 59, "B", 3},
+		{music.FretLocation{StringNumber: 3, Fret: 5}, 60, "C", 4},
+		{music.FretLocation{StringNumber: 2, Fret: 0}, 59, "B", 3},
+		{music.FretLocation{StringNumber: 2, Fret: 1}, 60, "C", 4},
+		{music.FretLocation{StringNumber: 1, Fret: 7}, 71, "B", 4},
+		{music.FretLocation{StringNumber: 1, Fret: 8}, 72, "C", 5},
+		{music.FretLocation{StringNumber: 1, Fret: 19}, 83, "B", 5},
+		{music.FretLocation{StringNumber: 1, Fret: 20}, 84, "C", 6},
+		{music.FretLocation{StringNumber: 1, Fret: 24}, 88, "E", 6},
+	}
+	for _, b := range boundaries {
+		got, pitchErr := music.PitchAt(std, b.loc)
+		if pitchErr != nil {
+			t.Fatalf("PitchAt(%+v): %v", b.loc, pitchErr)
+		}
+		gotName := pcNames[got%12]
+		gotOct := int(got)/12 - 1
+		if got != b.midi || gotName != b.name || gotOct != b.oct {
+			t.Errorf("boundary %+v = (%d %s%d), want (%d %s%d)", b.loc, got, gotName, gotOct, b.midi, b.name, b.oct)
+		}
+	}
+}

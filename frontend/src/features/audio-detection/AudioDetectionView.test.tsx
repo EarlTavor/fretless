@@ -323,4 +323,50 @@ describe("AudioDetectionView", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/microphone/i);
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
+
+  it("refetches scale projection when tuning or fretCount changes while Compare with Scale is active", async () => {
+    const user = userEvent.setup();
+    render(<AudioDetectionView />);
+
+    await waitFor(() => expect(mockListScales).toHaveBeenCalled());
+    await user.click(screen.getByRole("switch", { name: /Compare with Scale/i }));
+
+    await waitFor(() => expect(mockGetFretboardProjection).toHaveBeenCalledTimes(1));
+
+    const dropDProjection = {
+      ...sampleProjection,
+      tuningId: "drop_d",
+      tuningName: "Drop D",
+      fretCount: 24,
+      strings: [
+        { number: 1, openPitchMidi: 64, label: "e" },
+        { number: 2, openPitchMidi: 59, label: "B" },
+        { number: 3, openPitchMidi: 55, label: "G" },
+        { number: 4, openPitchMidi: 50, label: "D" },
+        { number: 5, openPitchMidi: 45, label: "A" },
+        { number: 6, openPitchMidi: 38, label: "D" },
+      ],
+    };
+    mockGetFretboardProjection.mockResolvedValueOnce(dropDProjection);
+
+    act(() => {
+      useSettingsStore.setState({
+        settings: {
+          ...sampleSettings,
+          fretboard: {
+            ...sampleSettings.fretboard,
+            tuningId: "drop_d",
+            fretCount: 24,
+          },
+        },
+        tunings: [
+          { id: "drop_d", name: "Drop D", stringCount: 6, labels: ["D", "A", "D", "G", "B", "e"] },
+        ],
+      });
+    });
+
+    await waitFor(() => expect(mockGetFretboardProjection).toHaveBeenCalledTimes(2));
+    const labels = screen.getByTestId("fretboard-string-labels");
+    expect(labels.textContent).toBe("eBGDAD");
+  });
 });

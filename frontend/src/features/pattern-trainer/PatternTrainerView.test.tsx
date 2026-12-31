@@ -261,4 +261,59 @@ describe("PatternTrainerView", () => {
     await user.click(screen.getByRole("button", { name: /open in scale explorer/i }));
     expect(useNavigationStore.getState().activeModule).toBe("scale-explorer");
   });
+
+  it("uses system-consistent position label in Stage 5 recall drill header for CAGED", async () => {
+    const user = userEvent.setup();
+    const cagedPositions = [
+      { index: 1, label: "C Shape", fretRange: { min: 0, max: 3 }, octaveVariants: [], locations: [] },
+      { index: 2, label: "A Shape", fretRange: { min: 2, max: 6 }, octaveVariants: [], locations: [] },
+    ];
+    mockListTeachingSystems.mockResolvedValue([
+      { id: "caged", name: "CAGED System", description: "", compatibleWithActiveTuning: true, incompatibilityReason: "" },
+    ]);
+    mockGetPatternView.mockImplementation((req: { stage: number; positionIndex: number }) =>
+      Promise.resolve({
+        positionsAvailable: true,
+        positionsUnavailableReason: "",
+        stage: req.stage,
+        suppressAnswerHints: req.stage === 3 || req.stage === 4,
+        projection: makeProjection({
+          teachingSystemId: "caged",
+          activePosition: req.positionIndex,
+          positions: cagedPositions,
+        }),
+      })
+    );
+
+    render(<PatternTrainerView />);
+    await user.click(await screen.findByRole("radio", { name: "Memorization" }));
+    await user.click(await screen.findByRole("button", { name: /A Shape/i }));
+    await user.click(screen.getByRole("radio", { name: /5 Recall Drill/i }));
+
+    expect(await screen.findByText("Stage 5 — A Shape Recall Drill")).toBeInTheDocument();
+  });
+
+  it("does not expose placeholder octave 0 in Stage 5 aria-labels or tooltips after feedback", async () => {
+    const user = userEvent.setup();
+    render(<PatternTrainerView />);
+
+    await user.click(await screen.findByRole("radio", { name: "Memorization" }));
+    await user.click(await screen.findByRole("radio", { name: /5 Recall Drill/i }));
+    await user.click(await screen.findByRole("button", { name: /start recall drill/i }));
+
+    await screen.findByText("What note is at String 6, Fret 5?");
+    await user.click(screen.getByRole("button", { name: "A" }));
+    await user.click(screen.getByRole("button", { name: /submit answer/i }));
+    await screen.findByText(/Correct — that location is A\./i);
+
+    const targetNote = screen.getByTestId("note-6-5");
+    const mutedNote = screen.getByTestId("note-6-8");
+    expect(targetNote.getAttribute("aria-label")).not.toContain("A0");
+    expect(targetNote).toHaveAttribute("aria-label", "String 6, Fret 5");
+    expect(mutedNote.getAttribute("aria-label")).not.toMatch(/^0/);
+    expect(mutedNote).toHaveAttribute("aria-label", "String 6, Fret 8");
+
+    await user.hover(targetNote);
+    expect(screen.queryByRole("tooltip")).toBeNull();
+  });
 });

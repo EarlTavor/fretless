@@ -148,6 +148,14 @@ export function useAudioDetection() {
     }
   });
 
+  const fretCount = settings?.fretboard.fretCount ?? 22;
+  const tuningId = settings?.fretboard.tuningId;
+  const preferredAccidental = settings?.fretboard.preferredAccidental;
+  const referenceA4Hz = settings?.audio.referenceA4Hz;
+  const thresholdDB = settings?.audio.detectionThreshold ?? -45;
+  const selectedDeviceId = settings?.audio.inputDeviceId ?? "";
+  const selectedDeviceName = settings?.audio.inputDeviceName ?? "";
+
   useEffect(() => {
     if (!scaleActive || !scaleId || !rootKey) {
       return;
@@ -163,13 +171,15 @@ export function useAudioDetection() {
     return () => {
       cancelled = true;
     };
-  }, [scaleActive, scaleId, rootKey]);
-
-  const fretCount = settings?.fretboard.fretCount ?? 22;
-  const tuningId = settings?.fretboard.tuningId;
-  const thresholdDB = settings?.audio.detectionThreshold ?? -45;
-  const selectedDeviceId = settings?.audio.inputDeviceId ?? "";
-  const selectedDeviceName = settings?.audio.inputDeviceName ?? "";
+  }, [
+    scaleActive,
+    scaleId,
+    rootKey,
+    tuningId,
+    fretCount,
+    preferredAccidental,
+    referenceA4Hz,
+  ]);
 
   const chromaticStrings = useMemo<FretboardStringView[]>(() => {
     const activeTuning =

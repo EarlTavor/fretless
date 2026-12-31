@@ -349,4 +349,36 @@ describe("ScaleExplorerView", () => {
       await screen.findByRole("button", { name: /A3, root, scale degree 1, String 4, Fret 7/i })
     ).toBeInTheDocument();
   });
+
+  it("displays system-consistent Focus button label for CAGED A Shape", async () => {
+    const user = userEvent.setup();
+    const cagedPositions = [
+      { index: 1, label: "C Shape", fretRange: { min: 0, max: 3 }, octaveVariants: [], locations: [] },
+      { index: 2, label: "A Shape", fretRange: { min: 2, max: 6 }, octaveVariants: [], locations: [] },
+    ];
+    mockListTeachingSystems.mockResolvedValue([
+      {
+        id: "caged",
+        name: "CAGED System",
+        description: "5 shapes",
+        compatibleWithActiveTuning: true,
+        incompatibilityReason: "",
+      },
+    ]);
+    mockGetFretboardProjection.mockImplementation((req: Record<string, unknown>) =>
+      Promise.resolve(
+        makeProjection({
+          ...req,
+          teachingSystemId: "caged",
+          positions: cagedPositions,
+        })
+      )
+    );
+
+    render(<ScaleExplorerView />);
+    const posNav = await screen.findByRole("navigation", { name: "Scale positions" });
+    await user.click(within(posNav).getByRole("button", { name: /A Shape/i }));
+
+    expect(await screen.findByRole("button", { name: "Focus A Shape" })).toBeInTheDocument();
+  });
 });

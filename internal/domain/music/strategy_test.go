@@ -678,3 +678,89 @@ func TestStrategies_ExhaustivePitchContinuityAndBounds(t *testing.T) {
 		})
 	}
 }
+
+type expectedProjectedNote struct {
+	midi   music.MIDINote
+	note   string
+	octave int
+	degree string
+	isRoot bool
+}
+
+func assertProjectedPositionNotes(t *testing.T, notes []music.ProjectedNote, posID int, want map[music.FretLocation]expectedProjectedNote) {
+	t.Helper()
+
+	gotCount := 0
+	for _, n := range notes {
+		if n.PositionID != posID {
+			continue
+		}
+		gotCount++
+		exp, ok := want[n.Location]
+		if !ok {
+			t.Errorf("unexpected Pos %d location %+v (%s%d)", posID, n.Location, n.Spelled.String(), n.Octave)
+			continue
+		}
+		gotDeg := ""
+		gotRoot := false
+		if n.Degree != nil {
+			gotDeg = n.Degree.Label
+			gotRoot = n.Degree.IsRoot
+		}
+		if n.Pitch != exp.midi || n.Spelled.String() != exp.note || n.Octave != exp.octave || gotDeg != exp.degree || gotRoot != exp.isRoot {
+			t.Errorf("at %+v got (%d %s%d deg=%s root=%v), want (%d %s%d deg=%s root=%v)",
+				n.Location, n.Pitch, n.Spelled.String(), n.Octave, gotDeg, gotRoot,
+				exp.midi, exp.note, exp.octave, exp.degree, exp.isRoot)
+		}
+	}
+	if gotCount != len(want) {
+		t.Fatalf("Pos %d active note count = %d, want %d", posID, gotCount, len(want))
+	}
+}
+
+func TestPentatonic5Pos_AMinorPentatonicPos1ExactCoordinates(t *testing.T) {
+	t.Parallel()
+
+	catalog := music.NewDefaultCatalog()
+	std, err := catalog.GetTuning(testTuningStandard6)
+	if err != nil {
+		t.Fatalf("GetTuning: %v", err)
+	}
+	inst, err := catalog.InstantiateScale(testScaleMinorPentatonic, music.SpelledNote{Letter: music.LetterA})
+	if err != nil {
+		t.Fatalf("InstantiateScale: %v", err)
+	}
+	strategy, err := catalog.GetStrategy(testStrategyPentatonic5)
+	if err != nil {
+		t.Fatalf("GetStrategy: %v", err)
+	}
+
+	proj, err := music.ProjectFretboard(music.ProjectionRequest{
+		Instance:       inst,
+		Instrument:     music.InstrumentConfig{Tuning: std, FretCount: 22},
+		Strategy:       strategy,
+		ViewMode:       music.ViewModePosition,
+		LabelMode:      music.LabelModeNote,
+		ActivePosition: 1,
+	})
+	if err != nil {
+		t.Fatalf("ProjectFretboard: %v", err)
+	}
+
+	want := map[music.FretLocation]expectedProjectedNote{
+		{StringNumber: 6, Fret: 5}: {midi: 45, note: "A", octave: 2, degree: "1", isRoot: true},
+		{StringNumber: 6, Fret: 8}: {midi: 48, note: "C", octave: 3, degree: "b3", isRoot: false},
+		{StringNumber: 5, Fret: 5}: {midi: 50, note: "D", octave: 3, degree: "4", isRoot: false},
+		{StringNumber: 5, Fret: 7}: {midi: 52, note: "E", octave: 3, degree: "5", isRoot: false},
+		{StringNumber: 4, Fret: 5}: {midi: 55, note: "G", octave: 3, degree: "b7", isRoot: false},
+		{StringNumber: 4, Fret: 7}: {midi: 57, note: "A", octave: 3, degree: "1", isRoot: true},
+		{StringNumber: 3, Fret: 5}: {midi: 60, note: "C", octave: 4, degree: "b3", isRoot: false},
+		{StringNumber: 3, Fret: 7}: {midi: 62, note: "D", octave: 4, degree: "4", isRoot: false},
+		{StringNumber: 2, Fret: 5}: {midi: 64, note: "E", octave: 4, degree: "5", isRoot: false},
+		{StringNumber: 2, Fret: 8}: {midi: 67, note: "G", octave: 4, degree: "b7", isRoot: false},
+		{StringNumber: 1, Fret: 5}: {midi: 69, note: "A", octave: 4, degree: "1", isRoot: true},
+		{StringNumber: 1, Fret: 8}: {midi: 72, note: "C", octave: 5, degree: "b3", isRoot: false},
+	}
+
+	assertProjectedPositionNotes(t, proj.Notes, 1, want)
+}

@@ -2,6 +2,7 @@ package audio_test
 
 import (
 	"errors"
+	"fmt"
 	"fretless/internal/domain"
 	"fretless/internal/domain/audio"
 	"math"
@@ -474,6 +475,77 @@ func TestStabilityFilter_StateTransitionsAndMedian(t *testing.T) {
 			t.Fatalf("expected closed gate to drop lock immediately, got %+v", dropped)
 		}
 	})
+}
+
+func TestStabilityFilter_AttackClearsStaleTransientHistory(t *testing.T) {
+	t.Parallel()
+
+	t.Run("unvoiced gap during attack clears stale transient history", func(t *testing.T) {
+		t.Parallel()
+		assertAttackClearsStaleHistory(t, true)
+	})
+
+	t.Run("pitch jump during attack clears stale transient history", func(t *testing.T) {
+		t.Parallel()
+		assertAttackClearsStaleHistory(t, false)
+	})
+}
+
+func assertAttackClearsStaleHistory(t *testing.T, withGap bool) {
+	t.Helper()
+
+	sf := audio.NewStabilityFilter(audio.DefaultStabilityConfig())
+	sf.Process(audio.PitchEstimate{FrequencyHz: 220, Confidence: 0.95, Voiced: true}, -20, true)
+	if withGap {
+		sf.Process(audio.PitchEstimate{Voiced: false}, -20, true)
+	}
+	sf.Process(audio.PitchEstimate{FrequencyHz: 329.63, Confidence: 0.95, Voiced: true}, -20, true)
+	res := sf.Process(audio.PitchEstimate{FrequencyHz: 329.63, Confidence: 0.95, Voiced: true}, -20, true)
+	if !res.Locked || math.Abs(centsDiff(res.FrequencyHz, 329.63)) > 5 {
+		t.Fatalf("expected lock at 329.63 Hz, got %+v", res)
+	}
+	if res.Stability < 0.95 {
+		t.Fatalf("stale transient polluted stability: got %.3f, want >= 0.95", res.Stability)
+	}
+}
+
+func TestYINEstimator_FullGuitarRangeConditioned(t *testing.T) {
+	t.Parallel()
+
+	rates := []int{44100, 48000}
+	for _, sr := range rates {
+		t.Run(fmt.Sprintf("sr_%dHz", sr), func(t *testing.T) {
+			t.Parallel()
+
+			estimator := audio.NewYINEstimator(audio.DefaultYINConfig())
+			for midi := 38; midi <= 88; midi++ {
+				wantFreq := 440.0 * math.Pow(2.0, float64(midi-69)/12.0)
+				samples := generateSine(wantFreq, sr, audio.DefaultWindowSize*2, 0.5, 0.0)
+
+				dc := audio.NewDCBlocker(audio.DefaultDCBlockR)
+				hpf := audio.NewHighPassFilter(float64(sr), audio.DefaultHPFCutoffHz)
+				lpf := audio.NewLowPassFilter(float64(sr), audio.DefaultLPFCutoffHz)
+				dc.ProcessInPlace(samples)
+				hpf.ProcessInPlace(samples)
+				lpf.ProcessInPlace(samples)
+
+				window := samples[audio.DefaultWindowSize:]
+				est := estimator.Estimate(window, sr)
+				if !est.Voiced {
+					t.Errorf("sr=%d midi=%d (%.2f Hz): expected Voiced=true, got %+v", sr, midi, wantFreq, est)
+					continue
+				}
+				diff := math.Abs(centsDiff(est.FrequencyHz, wantFreq))
+				if diff > 5.0 {
+					t.Errorf("sr=%d midi=%d: got %.3f Hz (diff=%.2f¢), want %.2f Hz (±5¢)", sr, midi, est.FrequencyHz, diff, wantFreq)
+				}
+				gotMIDI := int(math.Round(69.0 + 12.0*math.Log2(est.FrequencyHz/440.0)))
+				if gotMIDI != midi {
+					t.Errorf("sr=%d midi=%d: mapped to MIDI %d (freq=%.3f Hz)", sr, midi, gotMIDI, est.FrequencyHz)
+				}
+			}
+		})
+	}
 }
 
 func lockPitch(t *testing.T, sf *audio.StabilityFilter, freq, db float64) {

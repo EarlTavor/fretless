@@ -276,6 +276,9 @@ describe("App shell", () => {
     render(<App />);
 
     expect(screen.getByText("Fretless")).toBeInTheDocument();
+    expect(
+      screen.getByLabelText("Primary navigation").querySelector('svg[viewBox="0 0 32 32"]')
+    ).toBeInTheDocument();
     expect(await screen.findByLabelText("Scale")).toBeInTheDocument();
 
     const navLabels = [

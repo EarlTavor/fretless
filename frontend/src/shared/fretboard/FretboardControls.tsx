@@ -8,6 +8,7 @@ interface FretboardControlsProps {
   positionsAvailable: boolean;
   positionsUnavailableReason?: string;
   activePosition: number;
+  activePositionLabel?: string;
   showPositionBoundaries: boolean;
   emphasizeRoots: boolean;
   zoomLevel: number;
@@ -27,6 +28,7 @@ export function FretboardControls({
   positionsAvailable,
   positionsUnavailableReason,
   activePosition,
+  activePositionLabel,
   showPositionBoundaries,
   emphasizeRoots,
   zoomLevel,
@@ -108,7 +110,7 @@ export function FretboardControls({
             onClick={() => onFocusPosition?.(activePosition)}
             className="rounded-md border border-brand-orange bg-brand-teal px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-brand-teal/80"
           >
-            Focus Position {activePosition}
+            Focus {activePositionLabel || `Position ${activePosition}`}
           </button>
         ) : null}
 

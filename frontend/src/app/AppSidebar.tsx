@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { FretlessLogo } from "@shared/ui/FretlessLogo";
 import {
   type ModuleId,
   NAV_MODULES,
@@ -87,12 +88,7 @@ export function AppSidebar() {
     >
       <div className="flex h-14 items-center justify-between border-b border-border px-3">
         <div className="flex min-w-0 items-center gap-2.5 overflow-hidden">
-          <span
-            aria-hidden="true"
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-brand-plum bg-elevated text-xs font-semibold text-brand-orange"
-          >
-            F
-          </span>
+          <FretlessLogo className="h-7 w-7 shrink-0" />
           {!isCollapsed ? (
             <span className="truncate text-base font-semibold tracking-tight text-text-primary">
               Fretless

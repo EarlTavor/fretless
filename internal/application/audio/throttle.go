@@ -2,6 +2,7 @@ package audio
 
 import (
 	"math"
+	"slices"
 	"time"
 )
 
@@ -87,6 +88,7 @@ func (t *EventThrottler) ShouldEmitPitch(now time.Time, note DetectedNote) bool 
 }
 
 func (t *EventThrottler) recordPitch(now time.Time, note DetectedNote) {
+	note.CandidateLocations = slices.Clone(note.CandidateLocations)
 	t.lastPitchEmit = now
 	t.hasLastPitch = true
 	t.lastPitch = note
@@ -95,7 +97,10 @@ func (t *EventThrottler) recordPitch(now time.Time, note DetectedNote) {
 func pitchContextChanged(prev, next DetectedNote) bool {
 	if prev.Pitch.NearestMIDI != next.Pitch.NearestMIDI ||
 		prev.ScaleActive != next.ScaleActive ||
-		prev.InSelectedScale != next.InSelectedScale {
+		prev.InSelectedScale != next.InSelectedScale ||
+		prev.NoteLabel != next.NoteLabel ||
+		prev.Octave != next.Octave ||
+		!slices.Equal(prev.CandidateLocations, next.CandidateLocations) {
 		return true
 	}
 	prevDeg := ""

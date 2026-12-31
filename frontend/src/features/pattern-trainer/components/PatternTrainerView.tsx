@@ -24,6 +24,10 @@ export function PatternTrainerView() {
 
   const positionsAvailable = pt.patternView?.positionsAvailable ?? false;
   const activeQuestion = pt.activeSession?.questions[pt.questionIndex] ?? null;
+  const activePositionLabel =
+    pt.patternView?.projection.positions.find(
+      (p) => p.index === pt.positionIndex
+    )?.label ?? `Position ${pt.positionIndex}`;
 
   const recallNotes = useMemo<FretboardNoteView[]>(() => {
     if (!pt.activeSession || !activeQuestion) return [];
@@ -191,7 +195,7 @@ export function PatternTrainerView() {
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
           <div className="space-y-0.5">
             <h2 className="text-sm font-semibold text-text-primary">
-              Stage 5 — Position {pt.positionIndex} Recall Drill
+              Stage 5 — {activePositionLabel} Recall Drill
             </h2>
             <p className="text-xs text-text-secondary">
               Identify highlighted notes inside this position with hints hidden.
@@ -320,7 +324,7 @@ export function PatternTrainerView() {
             emphasizeRoots={false}
             zoomLevel={1}
             selectedLocations={[]}
-            suppressAnswerHints={!pt.feedback}
+            suppressAnswerHints={true}
           />
         </div>
       ) : activeBoard ? (
