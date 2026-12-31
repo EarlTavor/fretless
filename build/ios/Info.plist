@@ -66,11 +66,11 @@
     
     
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026, My Company</string>
+    <string>© 2026, Fretless</string>
     
     
     <key>CFBundleGetInfoString</key>
-    <string>This is a comment</string>
+    <string>Desktop-first guitar scale and fretboard learning application</string>
     
     <!--
       Privacy usage descriptions. iOS hard-crashes (and the App Store rejects the

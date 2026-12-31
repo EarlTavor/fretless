@@ -9,13 +9,13 @@
   
   <Identity 
     Name="com.fretless.app"
-    Publisher="CN=My Company"
+    Publisher="CN=Fretless"
     Version="0.1.0.0"
     ProcessorArchitecture="x64" />
   
   <Properties>
     <DisplayName>Fretless</DisplayName>
-    <PublisherDisplayName>My Company</PublisherDisplayName>
+    <PublisherDisplayName>Fretless</PublisherDisplayName>
     <Description>Guitar scale and fretboard learning desktop application</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>

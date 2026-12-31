@@ -10,13 +10,13 @@
     <Installer
         Path="fretless.exe"
         Arguments=""
-        InstallLocation="C:\Program Files\My Company\Fretless">
+        InstallLocation="C:\Program Files\Fretless">
     </Installer>
     <PackageInformation
         PackageName="Fretless"
         PackageDisplayName="Fretless"
-        PublisherName="CN=My Company"
-        PublisherDisplayName="My Company"
+        PublisherName="CN=Fretless"
+        PublisherDisplayName="Fretless"
         Version="0.1.0.0"
         PackageDescription="Guitar scale and fretboard learning desktop application">
         <Capabilities>
@@ -42,7 +42,7 @@
         <Properties>
             <Framework>false</Framework>
             <DisplayName>Fretless</DisplayName>
-            <PublisherDisplayName>My Company</PublisherDisplayName>
+            <PublisherDisplayName>Fretless</PublisherDisplayName>
             <Description>Guitar scale and fretboard learning desktop application</Description>
             <Logo>Assets\AppIcon.png</Logo>
         </Properties>
